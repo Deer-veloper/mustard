@@ -92,7 +92,7 @@ static CommandLineArguments processCommandLine()
     // Configure command-line parser
     QCommandLineParser cmdParser;
     cmdParser.setApplicationDescription(
-        Main::tr("Mayo the opensource 3D CAD viewer and converter")
+        Main::tr("Mustard 3D CAD viewer, a fork of Mayo")
     );
     cmdParser.addHelpOption();
     cmdParser.addVersionOption();
@@ -458,10 +458,11 @@ int main(int argc, char* argv[])
 
     Mayo::QtOpenGlUtils::platformSetup(argc, argv);
 
-    QCoreApplication::setOrganizationName("Fougue");
-    QCoreApplication::setOrganizationDomain("www.fougue.pro");
-    QCoreApplication::setApplicationName("Mayo");
-    QCoreApplication::setApplicationVersion(QString::fromUtf8(Mayo::strVersion));
+    // Mustard: fork of Mayo(https://github.com/fougue/mayo) by Deer-veloper
+    QCoreApplication::setOrganizationName("Deer-veloper");
+    QCoreApplication::setOrganizationDomain("github.com/Deer-veloper");
+    QCoreApplication::setApplicationName("Mustard");
+    QCoreApplication::setApplicationVersion(QString::fromUtf8(Mayo::strMustardVersion));
     QApplication app(argc, argv);
 
     // Run Mayo application GUI

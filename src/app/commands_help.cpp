@@ -26,7 +26,7 @@ CommandReportBug::CommandReportBug(IAppContext* context)
 
 void CommandReportBug::execute()
 {
-    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/fougue/mayo/issues")));
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Deer-veloper/mustard/issues")));
 }
 
 CommandAbout::CommandAbout(IAppContext* context)

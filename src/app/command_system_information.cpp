@@ -180,7 +180,7 @@ QString CommandSystemInformation::data()
 
     // Mayo version
     ostr << '\n'
-         << "Mayo: v" << strVersion
+         << "Mustard: v" << strMustardVersion << "  (fork of Mayo v" << strVersion << ")"
          << "  commit:" << strVersionCommitId
          << "  revnum:" << versionRevisionNumber
          << "  " << QT_POINTER_SIZE * 8 << "bit"

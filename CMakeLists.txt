@@ -10,17 +10,21 @@ set(Mayo_VersionMinor 11)
 set(Mayo_VersionPatch 0)
 set(Mayo_Version ${Mayo_VersionMajor}.${Mayo_VersionMinor}.${Mayo_VersionPatch})
 
+# Mustard: fork of Mayo(https://github.com/fougue/mayo) by Deer-veloper
+set(Mustard_Version 0.1.0)
+set(Mustard_Author "Deer-veloper")
+
 project(
     mayo
     VERSION ${Mayo_Version}
-    DESCRIPTION "Mayo - Opensource 3D CAD viewer and converter"
+    DESCRIPTION "Mustard - 3D CAD viewer, a fork of Mayo"
     LANGUAGES CXX
 )
 
 set(Mayo_CompanyName "Fougue SAS")
-set(Mayo_Copyright "Copyright (c) 2016, ${Mayo_CompanyName}")
+set(Mayo_Copyright "Copyright (c) 2016, ${Mayo_CompanyName}; Mustard fork by ${Mustard_Author}")
 set(MayoApp_Description  ${PROJECT_DESCRIPTION})
-set(MayoConv_Description "MayoConv - Opensource 3D CAD converter(CLI)")
+set(MayoConv_Description "MustardConv - 3D CAD converter(CLI), a fork of MayoConv")
 
 set(CMAKE_EXECUTE_PROCESS_COMMAND_ECHO STDOUT)
 
@@ -599,12 +603,13 @@ if(Mayo_BuildApp)
     set_target_properties(
         mayo
         PROPERTIES
-            MACOSX_BUNDLE_BUNDLE_NAME "mayo"
+            OUTPUT_NAME mustard
+            MACOSX_BUNDLE_BUNDLE_NAME "Mustard"
             MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
             MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
             MACOSX_BUNDLE_COPYRIGHT ${Mayo_Copyright}
             MACOSX_BUNDLE_ICON_FILE appicon.icns
-            MACOSX_BUNDLE_GUI_IDENTIFIER "pro.fougue.mayo"  # See QTBUG-135882
+            MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.deer-veloper.mustard"  # See QTBUG-135882
             MACOSX_BUNDLE TRUE
             WIN32_EXECUTABLE TRUE
             AUTOMOC ON  AUTOUIC ON  AUTORCC ON
@@ -675,6 +680,7 @@ if(Mayo_BuildConvCli)
 
     set_target_properties(
         mayo-conv PROPERTIES
+            OUTPUT_NAME mustard-conv
             WIN32_EXECUTABLE FALSE
             AUTORCC ON
     )

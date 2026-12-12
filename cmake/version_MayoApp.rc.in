@@ -13,13 +13,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName",      "@Mayo_CompanyName@"
+            VALUE "CompanyName",      "@Mustard_Author@"
             VALUE "FileDescription",  "@MayoApp_Description@"
             VALUE "FileVersion",      "@Mayo_Version@"
-            VALUE "InternalName",     "mayo"
-            VALUE "OriginalFilename", "mayo.exe"
-            VALUE "ProductName",      "Mayo"
-            VALUE "ProductVersion",   "@Mayo_Version@"
+            VALUE "InternalName",     "mustard"
+            VALUE "OriginalFilename", "mustard.exe"
+            VALUE "ProductName",      "Mustard"
+            VALUE "ProductVersion",   "@Mustard_Version@"
             VALUE "LegalCopyright",   "@Mayo_Copyright@"
         END
     END

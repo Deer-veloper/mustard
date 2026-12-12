@@ -1,3 +1,8 @@
+> **Mustard** is a fork of [Mayo](https://github.com/fougue/mayo) by [Deer-veloper](https://github.com/Deer-veloper/mustard),
+> a fast 3D CAD viewer with extras such as 3D mouse(SpaceMouse) support.
+> Mayo is Copyright (c) Fougue SAS and licensed under BSD-2-Clause(see [LICENSE.txt](LICENSE.txt)).
+> Everything below is the original Mayo README.
+
 <div align="center">
   
 [![Windows CI](https://github.com/fougue/mayo/actions/workflows/ci_windows.yml/badge.svg?branch=develop)](https://github.com/fougue/mayo/actions/workflows/ci_windows.yml)

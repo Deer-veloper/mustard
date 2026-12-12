@@ -13,13 +13,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName",      "@Mayo_CompanyName@"
+            VALUE "CompanyName",      "@Mustard_Author@"
             VALUE "FileDescription",  "@MayoConv_Description@"
             VALUE "FileVersion",      "@Mayo_Version@"
-            VALUE "InternalName",     "mayo-conv"
-            VALUE "OriginalFilename", "mayo-conv.exe"
-            VALUE "ProductName",      "MayoConv"
-            VALUE "ProductVersion",   "@Mayo_Version@"
+            VALUE "InternalName",     "mustard-conv"
+            VALUE "OriginalFilename", "mustard-conv.exe"
+            VALUE "ProductName",      "MustardConv"
+            VALUE "ProductVersion",   "@Mustard_Version@"
             VALUE "LegalCopyright",   "@Mayo_Copyright@"
         END
     END

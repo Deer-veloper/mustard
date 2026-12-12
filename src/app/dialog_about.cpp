@@ -18,13 +18,19 @@ DialogAbout::DialogAbout(QWidget* parent)
       m_ui(new Ui_DialogAbout)
 {
     m_ui->setupUi(this);
-    m_ui->label_AppByOrg->setText(
-        tr("%1 By %2").arg(QApplication::applicationName(), QApplication::organizationName())
+    // Mustard: fork of Mayo(https://github.com/fougue/mayo) by Deer-veloper
+    m_ui->label_AppByOrg->setText(tr("%1 – a Mayo fork by %2").arg(
+        QApplication::applicationName(), QApplication::organizationName()
+    ));
+    m_ui->label_Links->setText(
+        tr("Based on Mayo %1 by Fougue SAS (BSD-2-Clause)<br>"
+           "<a href=\"https://github.com/Deer-veloper/mustard\">github.com/Deer-veloper/mustard</a><br>"
+           "<a href=\"https://github.com/fougue/mayo\">github.com/fougue/mayo</a>").arg(strVersion)
     );
 
     const QString strVersionFull =
         QString("%1 commit:%2 revnum:%3")
-        .arg(strVersion).arg(strVersionCommitId).arg(versionRevisionNumber);
+        .arg(strMustardVersion).arg(strVersionCommitId).arg(versionRevisionNumber);
     m_ui->label_Version->setText(m_ui->label_Version->text().arg(strVersionFull).arg(QT_POINTER_SIZE * 8));
     m_ui->label_BuildDateTime->setText(m_ui->label_BuildDateTime->text().arg(__DATE__, __TIME__));
     m_ui->label_Qt->setText(m_ui->label_Qt->text().arg(QT_VERSION_STR));

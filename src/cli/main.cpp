@@ -126,7 +126,7 @@ void showSystemInformation(std::ostream& ostr)
 
     // Mayo version
     ostr << '\n'
-         << "Mayo: v" << strVersion
+         << "Mustard: v" << strMustardVersion << "  (fork of Mayo v" << strVersion << ")"
          << "  commit:" << strVersionCommitId
          << "  revnum:" << versionRevisionNumber
          << "  " << QT_POINTER_SIZE * 8 << "bit"
@@ -493,10 +493,11 @@ int main(int argc, char* argv[])
     qInstallMessageHandler(&Mayo::LogMessageHandler::qtHandler);
 
     // Configure and create Qt application object
-    QCoreApplication::setOrganizationName("Fougue");
-    QCoreApplication::setOrganizationDomain("www.fougue.pro");
-    QCoreApplication::setApplicationName("MayoConv");
-    QCoreApplication::setApplicationVersion(QString::fromUtf8(Mayo::strVersion));
+    // Mustard: fork of Mayo(https://github.com/fougue/mayo) by Deer-veloper
+    QCoreApplication::setOrganizationName("Deer-veloper");
+    QCoreApplication::setOrganizationDomain("github.com/Deer-veloper");
+    QCoreApplication::setApplicationName("MustardConv");
+    QCoreApplication::setApplicationVersion(QString::fromUtf8(Mayo::strMustardVersion));
     QCoreApplication app(argc, argv);
     return Mayo::runApp(&app);
 }

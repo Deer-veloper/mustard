@@ -14,4 +14,7 @@ const unsigned versionMajor = @Mayo_VersionMajor@;
 const unsigned versionMinor = @Mayo_VersionMinor@;
 const unsigned versionPatch = @Mayo_VersionPatch@;
 
+// Mustard(fork of Mayo by Deer-veloper)
+const char strMustardVersion[] = "@Mustard_Version@";
+
 } // namespace Mayo
