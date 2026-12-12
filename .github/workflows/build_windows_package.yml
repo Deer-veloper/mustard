@@ -1,0 +1,89 @@
+# Builds a ready-to-run Windows package of Mayo(Release, Qt6, OCCT 8.0) and uploads it as a
+# workflow artifact. Not part of upstream CI: meant for testing in this fork
+name: Windows package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'claude/**'
+
+jobs:
+  package-windows:
+    runs-on: windows-latest
+
+    env:
+      BIN_BASE_URL: "https://www.fougue.pro/share/bin"
+      OCC_TOOLSET: vc14-64
+      OCC_VERSION: 8.0.0
+      OCC_ZIP_SHA256: 0e31fc307db958daa663dc67e2cdaf99fe35836640a95bb3586f93064311facf
+      ASSIMP_VERSION: 6.0.5
+      ASSIMP_ZIP_SHA256: 7f4fbcbbc9d04d88a790e12bde60c4ffe1f46dd6c40cec8ce8b36f80c11e175a
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Install Qt
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: '6.8.*'
+        host: windows
+        target: desktop
+        cache: true
+
+    - name: Install OpenCascade
+      uses: ./.github/actions/install-win64-zip-dependency
+      with:
+        cache-key: occ-${{env.OCC_VERSION}}-${{env.OCC_ZIP_SHA256}}
+        archive: OpenCASCADE-${{env.OCC_VERSION}}-${{env.OCC_TOOLSET}}.zip
+        url: ${{env.BIN_BASE_URL}}/OpenCASCADE-${{env.OCC_VERSION}}-${{env.OCC_TOOLSET}}.zip
+        sha256: ${{env.OCC_ZIP_SHA256}}
+        extract-dir: ${{github.workspace}}/libs
+
+    - name: Install Assimp
+      uses: ./.github/actions/install-win64-zip-dependency
+      with:
+        cache-key: assimp-${{env.ASSIMP_VERSION}}-${{env.ASSIMP_ZIP_SHA256}}
+        archive: assimp-${{env.ASSIMP_VERSION}}.zip
+        url: ${{env.BIN_BASE_URL}}/assimp-${{env.ASSIMP_VERSION}}.zip
+        sha256: ${{env.ASSIMP_ZIP_SHA256}}
+        extract-dir: ${{github.workspace}}/libs
+
+    - name: Configure Compiler
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: CMake configuration
+      shell: cmd
+      run: |
+        mkdir ${{github.workspace}}\build
+        cd ${{github.workspace}}\build
+        cmake .. ^
+          -DMayo_BuildPluginAssimp=ON ^
+          -DMayo_PostBuildCopyRuntimeDLLs=ON ^
+          -DOpenCASCADE_DIR=${{github.workspace}}/libs/OpenCASCADE-%OCC_VERSION%-%OCC_TOOLSET%/opencascade-%OCC_VERSION% ^
+          -Dassimp_DIR=${{github.workspace}}/libs/assimp-%ASSIMP_VERSION%/lib/cmake/assimp-%ASSIMP_VERSION:~0,3%
+
+    - name: Build
+      working-directory: ${{github.workspace}}/build
+      shell: cmd
+      run: cmake --build . --config Release --parallel %NUMBER_OF_PROCESSORS%
+
+    - name: Assemble package
+      shell: pwsh
+      run: |
+        $pkg = "${{github.workspace}}\package\mayo"
+        New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+        Copy-Item -Recurse -Force "${{github.workspace}}\build\Release\*" $pkg
+        # Bundle the MSVC runtime so the package runs without "VC++ Redistributable" installed
+        $crt = Get-ChildItem -Directory "$env:VCToolsRedistDir\x64" -Filter "Microsoft.VC*.CRT" | Select-Object -First 1
+        if ($crt) { Copy-Item -Force "$($crt.FullName)\*.dll" $pkg }
+        Get-ChildItem $pkg -Recurse -Include *.pdb,*.ilk,*.lib,*.exp | Remove-Item -Force
+        Get-ChildItem $pkg | Format-Table Name, Length
+
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: mayo-windows-x64-${{github.sha}}
+        path: ${{github.workspace}}/package
+        retention-days: 30
