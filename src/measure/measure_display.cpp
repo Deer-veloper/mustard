@@ -45,6 +45,8 @@ std::unique_ptr<IMeasureDisplay> BaseMeasureDisplay::createFrom(MeasureType type
         return std::make_unique<MeasureDisplayCircleCenter>(std::get<MeasureCircle>(value));
     case MeasureType::CircleDiameter:
         return std::make_unique<MeasureDisplayCircleDiameter>(std::get<MeasureCircle>(value));
+    case MeasureType::CircleRadius:
+        return std::make_unique<MeasureDisplayCircleRadius>(std::get<MeasureCircle>(value));
     case MeasureType::MinDistance:
     case MeasureType::CenterDistance:
         return std::make_unique<MeasureDisplayDistance>(std::get<MeasureDistance>(value));
@@ -301,6 +303,50 @@ GraphicsObjectPtr MeasureDisplayCircleDiameter::graphicsObjectAt(int i) const
 gp_Pnt MeasureDisplayCircleDiameter::diameterOpposedPnt(const gp_Pnt& pntOnCircle, const gp_Circ& circ)
 {
     return pntOnCircle.Translated(2 * gp_Vec{ pntOnCircle, circ.Location() });
+}
+
+// --
+// -- CircleRadius
+// --
+
+MeasureDisplayCircleRadius::MeasureDisplayCircleRadius(const MeasureCircle& circle)
+    : m_circle(circle.value),
+      m_gfxCircle(new AIS_Circle(makeOccHandle<Geom_Circle>(m_circle)))
+{
+    m_gfxRadius = new AIS_Line(
+        makeOccHandle<Geom_CartesianPoint>(m_circle.Location()),
+        makeOccHandle<Geom_CartesianPoint>(circle.pntAnchor)
+    );
+    m_gfxRadius->SetWidth(2.5);
+    m_gfxRadius->Attributes()->LineAspect()->SetTypeOfLine(Aspect_TOL_DOT);
+
+    m_gfxRadiusText->SetPosition(m_circle.Location().Translated(gp_Vec{m_circle.Location(), circle.pntAnchor} / 2.));
+
+    BaseMeasureDisplay::applyGraphicsDefaults(this);
+    // BEWARE LineAspect() is created indirectly by SetColor() call in applyGraphicsDefaults() function
+    m_gfxCircle->Attributes()->LineAspect()->SetTypeOfLine(Aspect_TOL_DOT);
+}
+
+void MeasureDisplayCircleRadius::update(const MeasureDisplayConfig& config)
+{
+    const QuantityLength radius = m_circle.Radius() * Quantity_Millimeter;
+    const auto trRadius = UnitSystem::translateLength(radius, config.lengthUnit);
+    this->setText(BaseMeasureDisplay::text(textIdTr("Radius"), trRadius, config));
+
+    const auto strRadius = BaseMeasureDisplay::text(trRadius, config);
+    BaseMeasureDisplay::setTextLabel(m_gfxRadiusText, fmt::format(textIdTr("R{0}"), strRadius));
+    BaseMeasureDisplay::adaptScale(m_gfxRadiusText, config);
+}
+
+GraphicsObjectPtr MeasureDisplayCircleRadius::graphicsObjectAt(int i) const
+{
+    switch (i) {
+    case 0: return m_gfxCircle;
+    case 1: return m_gfxRadius;
+    case 2: return m_gfxRadiusText;
+    }
+
+    return {};
 }
 
 // --

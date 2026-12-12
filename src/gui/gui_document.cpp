@@ -101,7 +101,7 @@ GuiDocument::GuiDocument(const DocumentPtr& doc, GuiApplication* guiApp)
     Expects(!doc.IsNull());
 
     this->setViewTrihedronMode(ViewTrihedronMode::AisViewCube);
-    this->setViewTrihedronCorner(Aspect_TOTP_LEFT_LOWER);
+    this->setViewTrihedronCorner(Aspect_TOTP_RIGHT_UPPER);
 
     //m_v3dView->SetShadingModel(Graphic3d_TypeOfShadingModel_Pbr);
     // 3D view - Configure stats

@@ -221,33 +221,8 @@ void MainWindow::onOperationFinished(bool ok, const QString &msg)
         QtWidgetsUtils::asyncMsgBoxCritical(this, tr("Error"), msg);
 }
 
-void MainWindow::onGuiDocumentAdded(GuiDocument* guiDoc)
+void MainWindow::onGuiDocumentAdded(GuiDocument* /*guiDoc*/)
 {
-    auto gfxScene = guiDoc->graphicsScene();
-    // Configure highlighting aspect
-    auto fnConfigureHighlightStyle = [=](Prs3d_Drawer* drawer) {
-        const QColor fillAreaQColor = mayoTheme()->color(Theme::Color::Graphic3d_AspectFillArea);
-        if (!fillAreaQColor.isValid())
-            return;
-
-        auto fillArea = makeOccHandle<Graphic3d_AspectFillArea3d>();
-        auto defaultShadingAspect = gfxScene->drawerDefault()->ShadingAspect();
-        if (defaultShadingAspect && defaultShadingAspect->Aspect())
-            *fillArea = *defaultShadingAspect->Aspect();
-
-        const Quantity_Color fillAreaColor = QtGuiUtils::toPreferredColorSpace(fillAreaQColor);
-        fillArea->SetInteriorColor(fillAreaColor);
-        Graphic3d_MaterialAspect fillMaterial(Graphic3d_NOM_PLASTER);
-        fillMaterial.SetColor(fillAreaColor);
-        //fillMaterial.SetTransparency(0.1f);
-        fillArea->SetFrontMaterial(fillMaterial);
-        fillArea->SetBackMaterial(fillMaterial);
-        drawer->SetDisplayMode(AIS_Shaded);
-        drawer->SetBasicFillAreaAspect(fillArea);
-    };
-    fnConfigureHighlightStyle(gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_LocalSelected).get());
-    fnConfigureHighlightStyle(gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_Selected).get());
-
     this->updateCurrentPage();
     this->updateControlsActivation();
 }

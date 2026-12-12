@@ -7,6 +7,8 @@
 
 #include "measure_tool.h"
 
+#include <TopoDS_Face.hxx>
+
 class TopoDS_Edge;
 class TopoDS_Shape;
 
@@ -40,6 +42,7 @@ public:
 private:
     static MeasureCircle brepCircleFromGeometricEdge(const TopoDS_Edge& edge);
     static MeasureCircle brepCircleFromPolygonEdge(const TopoDS_Edge& edge);
+    static MeasureCircle brepCircleFromFace(const TopoDS_Face& face);
 };
 
 } // namespace Mayo

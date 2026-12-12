@@ -153,6 +153,25 @@ private:
 };
 
 // --
+// -- CircleRadius
+// --
+
+class MeasureDisplayCircleRadius : public BaseMeasureDisplay {
+public:
+    explicit MeasureDisplayCircleRadius(const MeasureCircle& circle);
+
+    void update(const MeasureDisplayConfig& config) override;
+    int graphicsObjectsCount() const override { return 3; }
+    GraphicsObjectPtr graphicsObjectAt(int i) const override;
+
+private:
+    gp_Circ m_circle;
+    OccHandle<AIS_Circle> m_gfxCircle;
+    OccHandle<AIS_Line> m_gfxRadius;
+    OccHandle<AIS_TextLabel> m_gfxRadiusText{new AIS_TextLabel};
+};
+
+// --
 // -- CircleDiameter
 // --
 

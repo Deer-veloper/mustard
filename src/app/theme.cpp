@@ -241,6 +241,8 @@ QString iconFileName(Theme::Icon icn)
     case Theme::Icon::ClipPlane: return "clip-plane.svg";
     case Theme::Icon::Measure: return "measure.svg";
     case Theme::Icon::View3dIso: return "view-iso.svg";
+    case Theme::Icon::View3dProjectionOrtho: return "projection-ortho.svg";
+    case Theme::Icon::View3dProjectionPersp: return "projection-persp.svg";
     case Theme::Icon::View3dLeft: return "view-left.svg";
     case Theme::Icon::View3dRight: return "view-right.svg";
     case Theme::Icon::View3dTop: return "view-top.svg";

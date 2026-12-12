@@ -39,6 +39,17 @@ public:
 
     QColor panelBackgroundColor() const;
 
+    // Items of the context menu popped up on right-click in the 3D view
+    struct ContextMenuOptions {
+        bool hideSelection = true;
+        bool showSelectionOnly = true;
+        bool showAll = true;
+        bool fitSelection = true;
+        bool clearSelection = true;
+    };
+    const ContextMenuOptions& contextMenuOptions() const { return m_contextMenuOptions; }
+    void setContextMenuOptions(const ContextMenuOptions& options);
+
 protected:
     void resizeEvent(QResizeEvent* event) override;
 
@@ -53,10 +64,19 @@ private:
     void exclusiveButtonCheck(const ButtonFlat* btn);
 
     void fitAll();
+    void toggleProjection();
+    void syncProjectionButton();
     void handleSpaceMouseButton(Aspect_VKey key);
 
     void createMenuViewProjections(QWidget* container);
     void createMenuItemVisibility(QWidget* container);
+
+    std::vector<TreeNodeId> selectedDocumentNodeIds() const;
+    bool allEntityNodesVisible() const;
+    void showAllItems();
+    void setSelectedItemsVisible(bool on);
+    void showSelectedItemsOnly();
+    void popupContextMenu(const QPoint& globalPos);
     QRect viewControlsRect() const;
     void layoutViewControls();
     void layoutWidgetPanel(QWidget* panel);
@@ -75,12 +95,14 @@ private:
     WidgetGrid* m_widgetGrid = nullptr;
     WidgetMeasure* m_widgetMeasure = nullptr;
     QRect m_rectControls;
+    ContextMenuOptions m_contextMenuOptions;
 
     ButtonFlat* m_btnFitAll = nullptr;
     ButtonFlat* m_btnGrid = nullptr;
     ButtonFlat* m_btnEditClipping = nullptr;
     ButtonFlat* m_btnExplode = nullptr;
     ButtonFlat* m_btnMeasure = nullptr;
+    ButtonFlat* m_btnProjection = nullptr;
 };
 
 } // namespace Mayo

@@ -20,6 +20,11 @@
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
+#include <BRepPrimAPI_MakeCylinder.hxx>
+#include <BRepPrimAPI_MakeTorus.hxx>
+#include <BRepAdaptor_Surface.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
 #include <BRepPrimAPI_MakeSphere.hxx>
 #include <Geom_BSplineCurve.hxx>
 #include <GeomConvert_ApproxCurve.hxx>
@@ -150,6 +155,59 @@ void TestMeasure::BRepCircle_PolygonEdge_test()
     const GC_MakeCircle makeGeomCircle(gp_Ax2(pntCenter, gp::DZ()), radius);
     QVERIFY(compareCircle(circle.value, makeGeomCircle.Value()->Circ()));
     QVERIFY(circle.isArc);
+}
+
+namespace {
+// Returns the first face of 'shape' having surface of type 'surfaceType'
+TopoDS_Face findFirstFace(const TopoDS_Shape& shape, GeomAbs_SurfaceType surfaceType)
+{
+    for (TopExp_Explorer expl(shape, TopAbs_FACE); expl.More(); expl.Next()) {
+        const TopoDS_Face& face = TopoDS::Face(expl.Current());
+        if (BRepAdaptor_Surface(face).GetType() == surfaceType)
+            return face;
+    }
+
+    return {};
+}
+} // namespace
+
+void TestMeasure::BRepCircle_CylindricalFace_test()
+{
+    const gp_Ax2 axis{ gp_Pnt{10, 20, 30}, gp_Dir{0, 1, 1} };
+    const TopoDS_Shape cylinder = BRepPrimAPI_MakeCylinder(axis, 12.5, 40.);
+    const TopoDS_Face face = findFirstFace(cylinder, GeomAbs_Cylinder);
+    QVERIFY(!face.IsNull());
+    const MeasureCircle circleRes = MeasureToolBRep::brepCircle(face);
+    QCOMPARE(circleRes.value.Radius(), 12.5);
+    const gp_Lin axisLine(axis.Location(), axis.Direction());
+    QVERIFY(circleRes.value.Axis().IsParallel(axisLine.Position(), Precision::Angular()));
+    QVERIFY(axisLine.Distance(circleRes.value.Location()) < Precision::Confusion());
+    QVERIFY(std::abs(circleRes.pntAnchor.Distance(circleRes.value.Location()) - 12.5) < Precision::Confusion());
+}
+
+void TestMeasure::BRepCircle_ToroidalFace_test()
+{
+    const TopoDS_Shape torus = BRepPrimAPI_MakeTorus(50., 4.);
+    const TopoDS_Face face = findFirstFace(torus, GeomAbs_Torus);
+    QVERIFY(!face.IsNull());
+    const MeasureCircle circleRes = MeasureToolBRep::brepCircle(face);
+    QCOMPARE(circleRes.value.Radius(), 4.);
+    QVERIFY(std::abs(circleRes.value.Location().Distance(gp::Origin()) - 50.) < Precision::Confusion());
+}
+
+void TestMeasure::BRepMinDistance_CoaxialCylindricalFaces_test()
+{
+    const TopoDS_Face face1 = findFirstFace(BRepPrimAPI_MakeCylinder(8., 50.), GeomAbs_Cylinder);
+    const TopoDS_Face face2 = findFirstFace(BRepPrimAPI_MakeCylinder(5., 60.), GeomAbs_Cylinder);
+    const MeasureDistance minDist = MeasureToolBRep::brepMinDistance(face1, face2);
+    QVERIFY(std::abs(UnitSystem::millimeters(minDist.value).value - 3.) < Precision::Confusion());
+    QVERIFY(std::abs(minDist.pnt1.Distance(minDist.pnt2) - 3.) < Precision::Confusion());
+
+    // Coaxial but separated along the axis
+    const gp_Ax2 axis3{ gp_Pnt{0, 0, 70}, gp::DZ() };
+    const TopoDS_Face face3 = findFirstFace(BRepPrimAPI_MakeCylinder(axis3, 8., 10.), GeomAbs_Cylinder);
+    const MeasureDistance minDist2 = MeasureToolBRep::brepMinDistance(face2, face3);
+    QVERIFY(std::abs(UnitSystem::millimeters(minDist2.value).value - std::hypot(10., 3.)) < Precision::Confusion());
 }
 
 void TestMeasure::BRepMinDistance_TwoPoints_test()

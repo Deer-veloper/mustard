@@ -22,10 +22,13 @@ private slots:
     void BRepCircle_Ellipse_test();
     void BRepCircle_PseudoCircle_test();
     void BRepCircle_PolygonEdge_test();
+    void BRepCircle_CylindricalFace_test();
+    void BRepCircle_ToroidalFace_test();
 
     void BRepMinDistance_TwoPoints_test();
     void BRepMinDistance_TwoBoxes_test();
     void BRepMinDistance_TwoConfusedFaces_test();
+    void BRepMinDistance_CoaxialCylindricalFaces_test();
 
     void BRepAngle_TwoLinesIntersect_test();
     void BRepAngle_TwoLinesParallelError_test();

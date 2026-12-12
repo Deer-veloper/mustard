@@ -15,10 +15,19 @@
 
 #include <QtCore/QtDebug>
 #include <QtGui/QFontDatabase>
+#include <Standard_Failure.hxx>
+#include <algorithm>
+#include <exception>
 
 namespace Mayo {
 
 namespace {
+
+// Message for unexpected errors(eg OpenCascade exception) raised during measure computation/display
+QString Internal_unexpectedErrorMessage(const char* details)
+{
+    return WidgetMeasure::tr("Measure failed: %1").arg(QString::fromUtf8(details ? details : "?"));
+}
 
 using IMeasureToolPtr = std::unique_ptr<IMeasureTool>;
 
@@ -138,12 +147,13 @@ MeasureType WidgetMeasure::toMeasureType(int comboBoxId)
     case 0: return MeasureType::VertexPosition;
     case 1: return MeasureType::CircleCenter;
     case 2: return MeasureType::CircleDiameter;
-    case 3: return MeasureType::MinDistance;
-    case 4: return MeasureType::CenterDistance;
-    case 5: return MeasureType::Angle;
-    case 6: return MeasureType::Length;
-    case 7: return MeasureType::Area;
-    case 8: return MeasureType::BoundingBox;
+    case 3: return MeasureType::CircleRadius;
+    case 4: return MeasureType::MinDistance;
+    case 5: return MeasureType::CenterDistance;
+    case 6: return MeasureType::Angle;
+    case 7: return MeasureType::Length;
+    case 8: return MeasureType::Area;
+    case 9: return MeasureType::BoundingBox;
     }
     return MeasureType::None;
 }
@@ -342,7 +352,12 @@ void WidgetMeasure::onGraphicsSelectionChanged()
                 fnAddMeasureDisplay(BaseMeasureDisplay::createFrom(measureType, value), { owner });
         } catch (const IMeasureError& err) {
             m_errorMessage = to_QString(err.message());
+        } catch (const Standard_Failure& err) {
+            m_errorMessage = Internal_unexpectedErrorMessage(err.GetMessageString());
+        } catch (const std::exception& err) {
+            m_errorMessage = Internal_unexpectedErrorMessage(err.what());
         }
+        
     }
 
     // Create MeasureDisplay objects needing currently two selected graphics objects
@@ -360,18 +375,40 @@ void WidgetMeasure::onGraphicsSelectionChanged()
                     fnAddMeasureDisplay(BaseMeasureDisplay::createFrom(measureType, value), { prevOwner, owner });
             } catch (const IMeasureError& err) {
                 m_errorMessage = to_QString(err.message());
+            } catch (const Standard_Failure& err) {
+                m_errorMessage = Internal_unexpectedErrorMessage(err.GetMessageString());
+            } catch (const std::exception& err) {
+                m_errorMessage = Internal_unexpectedErrorMessage(err.what());
             }
+            
         }
     }
 
     // Display new measure graphics objects
     auto measureDisplayConfig = this->currentMeasureDisplayConfig();
     for (IMeasureDisplayPtr& measure : vecNewMeasureDisplay) {
-        measure->update(measureDisplayConfig);
-        measure->adaptGraphics(gfxScene->v3dViewer()->Driver());
-        foreachGraphicsObject(measure, [=](const GraphicsObjectPtr& gfxObject) {
-            gfxScene->addObject(gfxObject, GraphicsScene::AddObjectDisableSelectionMode);
-        });
+        try {
+            measure->update(measureDisplayConfig);
+            measure->adaptGraphics(gfxScene->v3dViewer()->Driver());
+            foreachGraphicsObject(measure, [=](const GraphicsObjectPtr& gfxObject) {
+                gfxScene->addObject(gfxObject, GraphicsScene::AddObjectDisableSelectionMode);
+            });
+        } catch (const Standard_Failure& err) {
+            // Some graphics objects might be displayed, erase them
+            foreachGraphicsObject(measure, [=](const GraphicsObjectPtr& gfxObject) {
+                gfxScene->eraseObject(gfxObject);
+            });
+            const IMeasureDisplay* ptrMeasure = measure.get();
+            auto& links = m_vecLinkGfxOwnerMeasure;
+            links.erase(
+                std::remove_if(links.begin(), links.end(), [=](const GraphicsOwner_MeasureDisplay& link) {
+                    return link.measureDisplay == ptrMeasure;
+                }),
+                links.end()
+            );
+            m_errorMessage = Internal_unexpectedErrorMessage(err.GetMessageString());
+            continue;
+        }
 
         m_vecMeasureDisplay.push_back(std::move(measure));
     }
