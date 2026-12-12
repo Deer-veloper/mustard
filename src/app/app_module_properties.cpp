@@ -46,6 +46,7 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
 {
     const auto sectionId_systemUnits = settings->addSection(groupId_system, textId("units"));
     const auto sectionId_graphicsSpaceMouse = settings->addSection(groupId_graphics, textId("spaceMouse"));
+    const auto sectionId_graphicsContextMenu = settings->addSection(groupId_graphics, textId("contextMenu"));
     const auto sectionId_graphicsClipPlanes = settings->addSection(groupId_graphics, textId("clipPlanes"));
     const auto sectionId_graphicsMeshDefaults = settings->addSection(groupId_graphics, textId("meshDefaults"));
 
@@ -97,6 +98,12 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
     this->spaceMouseDeadZone.setRange(0, 50);
     this->spaceMouseDeadZone.setSingleStep(5);
     this->spaceMouseDeadZone.setConstraintsEnabled(true);
+    // -- Context menu
+    settings->addSetting(&this->contextMenuHideSelection, sectionId_graphicsContextMenu);
+    settings->addSetting(&this->contextMenuShowSelectionOnly, sectionId_graphicsContextMenu);
+    settings->addSetting(&this->contextMenuShowAll, sectionId_graphicsContextMenu);
+    settings->addSetting(&this->contextMenuFitSelection, sectionId_graphicsContextMenu);
+    settings->addSetting(&this->contextMenuClearSelection, sectionId_graphicsContextMenu);
     // -- Clip planes
     settings->addSetting(&this->clipPlanesCappingOn, sectionId_graphicsClipPlanes);
     settings->addSetting(&this->clipPlanesCappingHatchOn, sectionId_graphicsClipPlanes);
@@ -136,6 +143,13 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
         this->spaceMouseSensitivity.setValue(100);
         this->spaceMouseDeadZone.setValue(10);
         this->spaceMouseDominantAxisOnly.setValue(false);
+    });
+    settings->addResetFunction(sectionId_graphicsContextMenu, [this]{
+        this->contextMenuHideSelection.setValue(true);
+        this->contextMenuShowSelectionOnly.setValue(true);
+        this->contextMenuShowAll.setValue(true);
+        this->contextMenuFitSelection.setValue(true);
+        this->contextMenuClearSelection.setValue(true);
     });
     settings->addResetFunction(groupId_meshing, [this]{
         this->meshingQuality.setValue(BRepMeshingOptions::Quality::Normal);
@@ -269,6 +283,23 @@ void AppModuleProperties::retranslate()
     );
     this->spaceMouseDominantAxisOnly.setDescription(
         textIdTr("Only the strongest 3D mouse movement(single pan, zoom or rotation axis) is applied")
+    );
+
+    // -- Graphics/ContextMenu
+    this->contextMenuHideSelection.setDescription(
+        textIdTr("Show item `Hide` in the context menu of the 3D view(right-click), to hide the selected items")
+    );
+    this->contextMenuShowSelectionOnly.setDescription(
+        textIdTr("Show item `Show only selection` in the context menu of the 3D view(right-click)")
+    );
+    this->contextMenuShowAll.setDescription(
+        textIdTr("Show item `Show all` in the context menu of the 3D view(right-click)")
+    );
+    this->contextMenuFitSelection.setDescription(
+        textIdTr("Show item `Fit selection` in the context menu of the 3D view(right-click)")
+    );
+    this->contextMenuClearSelection.setDescription(
+        textIdTr("Show item `Clear selection` in the context menu of the 3D view(right-click)")
     );
 
     // -- Graphics/ClipPlanes

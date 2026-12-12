@@ -89,6 +89,12 @@ public:
     PropertyInt spaceMouseSensitivity{ this, textId("spaceMouseSensitivity") }; // %
     PropertyInt spaceMouseDeadZone{ this, textId("spaceMouseDeadZone") }; // %
     PropertyBool spaceMouseDominantAxisOnly{ this, textId("spaceMouseDominantAxisOnly") };
+    // -- Graphics/ContextMenu
+    PropertyBool contextMenuHideSelection{ this, textId("contextMenuHideSelection") };
+    PropertyBool contextMenuShowSelectionOnly{ this, textId("contextMenuShowSelectionOnly") };
+    PropertyBool contextMenuShowAll{ this, textId("contextMenuShowAll") };
+    PropertyBool contextMenuFitSelection{ this, textId("contextMenuFitSelection") };
+    PropertyBool contextMenuClearSelection{ this, textId("contextMenuClearSelection") };
     // -- Graphics/ClipPlanes
     PropertyBool clipPlanesCappingOn{ this, textId("cappingOn") };
     PropertyBool clipPlanesCappingHatchOn{ this, textId("cappingHatchOn") };

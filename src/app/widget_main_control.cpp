@@ -530,6 +530,16 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
         widgetCtrl->setSpaceMouseOptions(options);
     };
     fnApplySpaceMouseOptions();
+    auto fnApplyContextMenuOptions = [=]{
+        WidgetGuiDocument::ContextMenuOptions options;
+        options.hideSelection = appProps->contextMenuHideSelection.value();
+        options.showSelectionOnly = appProps->contextMenuShowSelectionOnly.value();
+        options.showAll = appProps->contextMenuShowAll.value();
+        options.fitSelection = appProps->contextMenuFitSelection.value();
+        options.clearSelection = appProps->contextMenuClearSelection.value();
+        widget->setContextMenuOptions(options);
+    };
+    fnApplyContextMenuOptions();
     if (appProps->defaultShowOriginTrihedron) {
         guiDoc->toggleOriginTrihedronVisibility();
         gfxScene->redraw();
@@ -548,6 +558,14 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
                      || setting == &appProps->spaceMouseDominantAxisOnly)
             {
                 fnApplySpaceMouseOptions();
+            }
+            else if (setting == &appProps->contextMenuHideSelection
+                     || setting == &appProps->contextMenuShowSelectionOnly
+                     || setting == &appProps->contextMenuShowAll
+                     || setting == &appProps->contextMenuFitSelection
+                     || setting == &appProps->contextMenuClearSelection)
+            {
+                fnApplyContextMenuOptions();
             }
         }
     );
