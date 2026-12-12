@@ -201,6 +201,13 @@ void TestMeasure::BRepMinDistance_CoaxialCylindricalFaces_test()
     const TopoDS_Face face2 = findFirstFace(BRepPrimAPI_MakeCylinder(5., 60.), GeomAbs_Cylinder);
     const MeasureDistance minDist = MeasureToolBRep::brepMinDistance(face1, face2);
     QVERIFY(std::abs(UnitSystem::millimeters(minDist.value).value - 3.) < Precision::Confusion());
+    QVERIFY(std::abs(minDist.pnt1.Distance(minDist.pnt2) - 3.) < Precision::Confusion());
+
+    // Coaxial but separated along the axis
+    const gp_Ax2 axis3{ gp_Pnt{0, 0, 70}, gp::DZ() };
+    const TopoDS_Face face3 = findFirstFace(BRepPrimAPI_MakeCylinder(axis3, 8., 10.), GeomAbs_Cylinder);
+    const MeasureDistance minDist2 = MeasureToolBRep::brepMinDistance(face2, face3);
+    QVERIFY(std::abs(UnitSystem::millimeters(minDist2.value).value - std::hypot(10., 3.)) < Precision::Confusion());
 }
 
 void TestMeasure::BRepMinDistance_TwoPoints_test()

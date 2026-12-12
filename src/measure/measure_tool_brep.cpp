@@ -20,6 +20,8 @@
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
+#include <gp_Cylinder.hxx>
+#include <gp_Lin.hxx>
 #include <BRepGProp.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_OBB.hxx>
@@ -40,6 +42,10 @@
 
 #include <Standard_Version.hxx>
 #if OCC_VERSION_HEX >= 0x070500
+#  include <Message_ProgressIndicator.hxx>
+#  include <Message_ProgressScope.hxx>
+#endif
+#if OCC_VERSION_HEX >= 0x070500
 #  include <PrsDim_AngleDimension.hxx>
 #else
 #  include <AIS_AngleDimension.hxx>
@@ -48,6 +54,7 @@ using PrsDim_AngleDimension = AIS_AngleDimension;
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <optional>
 
@@ -349,6 +356,115 @@ TopoDS_Edge tryGetLinearEdge(const TopoDS_Edge& edge)
 
     return edge;
 }
+
+// Minimum distance between two coaxial cylindrical faces, computed analytically
+// BRepExtrema_DistShapeShape has infinite solutions in that case and can take "forever"(eg OpenCascade 8.0)
+// Returns nullopt if shapes are not two coaxial cylindrical faces, or for unsupported configurations
+std::optional<MeasureDistance> coaxialCylindersMinDistance(const TopoDS_Shape& shape1, const TopoDS_Shape& shape2)
+{
+    if (shape1.ShapeType() != TopAbs_FACE || shape2.ShapeType() != TopAbs_FACE)
+        return {};
+
+    const TopoDS_Face& face1 = TopoDS::Face(shape1);
+    const TopoDS_Face& face2 = TopoDS::Face(shape2);
+    if (!BRepUtils::isGeometric(face1) || !BRepUtils::isGeometric(face2))
+        return {};
+
+    const BRepAdaptor_Surface surf1(face1);
+    const BRepAdaptor_Surface surf2(face2);
+    if (surf1.GetType() != GeomAbs_Cylinder || surf2.GetType() != GeomAbs_Cylinder)
+        return {};
+
+    const gp_Cylinder cyl1 = surf1.Cylinder();
+    const gp_Cylinder cyl2 = surf2.Cylinder();
+    const gp_Lin axis1(cyl1.Axis());
+    const double linTol = 1e-6 * std::max(1., std::max(cyl1.Radius(), cyl2.Radius()));
+    if (!cyl1.Axis().IsParallel(cyl2.Axis(), 1e-9) || axis1.Distance(cyl2.Location()) > linTol)
+        return {};
+
+    // Range of a cylindrical face along 'axis1'
+    auto fnAxialRange = [&](const BRepAdaptor_Surface& surf) {
+        const double u = surf.FirstUParameter();
+        const double t1 = ElCLib::Parameter(axis1, surf.Value(u, surf.FirstVParameter()));
+        const double t2 = ElCLib::Parameter(axis1, surf.Value(u, surf.LastVParameter()));
+        return std::make_pair(std::min(t1, t2), std::max(t1, t2));
+    };
+    const auto [tMin1, tMax1] = fnAxialRange(surf1);
+    const auto [tMin2, tMax2] = fnAxialRange(surf2);
+
+    // Is the direction 'dirRadial'(orthogonal to axis) within the angular range of face 'surf'?
+    auto fnContainsDirection = [](const BRepAdaptor_Surface& surf, const gp_Dir& dirRadial) {
+        const double uFirst = surf.FirstUParameter();
+        const double uLast = surf.LastUParameter();
+        constexpr double twoPi = 2 * 3.14159265358979323846;
+        if (uLast - uFirst >= twoPi - Precision::Angular())
+            return true;
+
+        const gp_Ax3& pos = surf.Cylinder().Position();
+        double u = std::atan2(gp_Vec(dirRadial).Dot(gp_Vec(pos.YDirection())), gp_Vec(dirRadial).Dot(gp_Vec(pos.XDirection())));
+        while (u < uFirst - Precision::Angular())
+            u += twoPi;
+
+        return u <= uLast + Precision::Angular();
+    };
+    // Radial direction at the middle of the angular range of face 'surf'
+    auto fnMidRadialDirection = [&](const BRepAdaptor_Surface& surf) {
+        const double uMid = (surf.FirstUParameter() + surf.LastUParameter()) / 2.;
+        const gp_Pnt pnt = surf.Value(uMid, surf.FirstVParameter());
+        return gp_Dir(gp_Vec(ElCLib::Value(ElCLib::Parameter(axis1, pnt), axis1), pnt));
+    };
+
+    std::optional<gp_Dir> dirRadial;
+    for (const gp_Dir& dir : { fnMidRadialDirection(surf1), fnMidRadialDirection(surf2) }) {
+        if (fnContainsDirection(surf1, dir) && fnContainsDirection(surf2, dir)) {
+            dirRadial = dir;
+            break;
+        }
+    }
+
+    if (!dirRadial)
+        return {}; // Angular ranges might not overlap, let generic algorithm handle that
+
+    double t1 = 0.;
+    double t2 = 0.;
+    if (tMax1 >= tMin2 && tMax2 >= tMin1) { // Axial ranges overlap
+        t1 = t2 = (std::max(tMin1, tMin2) + std::min(tMax1, tMax2)) / 2.;
+    }
+    else if (tMax1 < tMin2) {
+        t1 = tMax1;
+        t2 = tMin2;
+    }
+    else {
+        t1 = tMin1;
+        t2 = tMax2;
+    }
+
+    MeasureDistance result;
+    result.pnt1 = ElCLib::Value(t1, axis1).Translated(cyl1.Radius() * gp_Vec(*dirRadial));
+    result.pnt2 = ElCLib::Value(t2, axis1).Translated(cyl2.Radius() * gp_Vec(*dirRadial));
+    result.value = result.pnt1.Distance(result.pnt2) * Quantity_Millimeter;
+    result.type = MeasureDistance::Type::Mininmum;
+    return result;
+}
+
+#if OCC_VERSION_HEX >= 0x070500
+// Aborts a long running OpenCascade algorithm after some time
+class TimeoutProgressIndicator : public Message_ProgressIndicator {
+public:
+    explicit TimeoutProgressIndicator(std::chrono::milliseconds timeout)
+        : m_deadline(std::chrono::steady_clock::now() + timeout)
+    {}
+
+    Standard_Boolean UserBreak() override {
+        return std::chrono::steady_clock::now() > m_deadline;
+    }
+
+    void Show(const Message_ProgressScope&, const Standard_Boolean) override {}
+
+private:
+    std::chrono::steady_clock::time_point m_deadline;
+};
+#endif
 
 } // namespace
 
@@ -655,11 +771,20 @@ MeasureDistance MeasureToolBRep::brepMinDistance(
     throwErrorIf<ErrorCode::NotBRepShape>(shape1.IsNull());
     throwErrorIf<ErrorCode::NotBRepShape>(shape2.IsNull());
 
+    const std::optional<MeasureDistance> coaxialDist = coaxialCylindersMinDistance(shape1, shape2);
+    if (coaxialDist)
+        return coaxialDist.value();
+
     BRepExtrema_DistShapeShape dist;
     try {
         dist.LoadS1(shape1);
         dist.LoadS2(shape2);
+#if OCC_VERSION_HEX >= 0x070500
+        auto progress = makeOccHandle<TimeoutProgressIndicator>(std::chrono::seconds(5));
+        dist.Perform(progress->Start());
+#else
         dist.Perform();
+#endif
     } catch (...) {
         throw BRepMeasureError<ErrorCode::MinDistanceFailure>();
     }
