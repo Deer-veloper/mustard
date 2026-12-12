@@ -589,7 +589,9 @@ MeasureDistance MeasureToolBRep::brepMinDistance(
         throw BRepMeasureError<ErrorCode::MinDistanceFailure>();
     }
 
-    throwErrorIf<ErrorCode::MinDistanceFailure>(!dist.IsDone());
+    // NOTE: some configurations(eg coaxial cylindrical faces) lead to infinite solutions, ensure
+    //       there is at least one solution before accessing it
+    throwErrorIf<ErrorCode::MinDistanceFailure>(!dist.IsDone() || dist.NbSolution() < 1);
 
     MeasureDistance distResult;
     distResult.pnt1 = dist.PointOnShape1(1);
