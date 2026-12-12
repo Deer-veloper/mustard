@@ -127,7 +127,7 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
     });
     settings->addResetFunction(groupId_graphics, [this]{
         this->navigationStyle.setValue(View3dNavigationStyle::Mayo);
-        this->viewCubeCorner.setValue(Aspect_TOTP_LEFT_LOWER);
+        this->viewCubeCorner.setValue(Aspect_TOTP_RIGHT_UPPER);
         this->defaultShowOriginTrihedron.setValue(true);
         this->instantZoomFactor.setValue(5.);
         this->turnViewAngleIncrement.setQuantity(5 * Quantity_Degree);
