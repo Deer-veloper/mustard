@@ -183,6 +183,11 @@
      </item>
      <item>
       <property name="text">
+       <string>Circle Radius</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
        <string>Min Distance</string>
       </property>
      </item>

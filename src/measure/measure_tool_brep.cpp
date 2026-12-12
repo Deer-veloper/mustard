@@ -59,6 +59,7 @@ enum class ErrorCode {
     Unknown,
     NotVertex,
     NotCircularEdge,
+    NotCircularEdgeOrFace,
     NotBRepShape,
     NotGeometricOrPolygonEdge,
     NotGeometricOrTriangulationFace,
@@ -82,6 +83,8 @@ public:
             return textIdTr("Entity must be a vertex");
         case ErrorCode::NotCircularEdge:
             return textIdTr("Entity must be a circular edge");
+        case ErrorCode::NotCircularEdgeOrFace:
+            return textIdTr("Entity must be a circular edge or a cylindrical, conical, spherical or toroidal face");
         case ErrorCode::NotBRepShape:
             return textIdTr("Entity must be a shape(BREP)");
         case ErrorCode::NotGeometricOrPolygonEdge:
@@ -356,8 +359,15 @@ gsl::span<const GraphicsObjectSelectionMode> MeasureToolBRep::selectionModes(Mea
         static const GraphicsObjectSelectionMode modes[] = { AIS_Shape::SelectionMode(TopAbs_VERTEX) };
         return modes;
     }
-    case MeasureType::CircleCenter:
     case MeasureType::CircleDiameter:
+    case MeasureType::CircleRadius: {
+        static const GraphicsObjectSelectionMode modes[] = {
+            AIS_Shape::SelectionMode(TopAbs_EDGE),
+            AIS_Shape::SelectionMode(TopAbs_FACE)
+        };
+        return modes;
+    }
+    case MeasureType::CircleCenter:
     case MeasureType::Length:
     case MeasureType::Angle: {
         static const GraphicsObjectSelectionMode modes[] = { AIS_Shape::SelectionMode(TopAbs_EDGE) };
@@ -563,8 +573,73 @@ MeasureCircle MeasureToolBRep::brepCircleFromPolygonEdge(const TopoDS_Edge& edge
     return result;
 }
 
+MeasureCircle MeasureToolBRep::brepCircleFromFace(const TopoDS_Face& face)
+{
+    throwErrorIf<ErrorCode::NotCircularEdgeOrFace>(!BRepUtils::isGeometric(face));
+    const BRepAdaptor_Surface surface(face);
+    // Reference point on the face: middle of its parametric bounds
+    const double uMid = (surface.FirstUParameter() + surface.LastUParameter()) / 2.;
+    const double vMid = (surface.FirstVParameter() + surface.LastVParameter()) / 2.;
+    const gp_Pnt pntMid = surface.Value(uMid, vMid);
+    const bool isFullTurn = std::abs(surface.LastUParameter() - surface.FirstUParameter() - 2 * std::acos(-1.)) < Precision::Angular();
+
+    // Returns the circle centered on 'axis' and passing through 'pnt'
+    auto fnCircleAroundAxis = [](const gp_Ax1& axis, const gp_Pnt& pnt) {
+        const gp_Lin lin(axis);
+        const double radius = lin.Distance(pnt);
+        throwErrorIf<ErrorCode::NotCircularEdgeOrFace>(radius < Precision::Confusion());
+        const gp_Pnt center = ElCLib::Value(ElCLib::Parameter(lin, pnt), lin);
+        return gp_Circ{ gp_Ax2{center, axis.Direction(), gp_Vec{center, pnt}}, radius };
+    };
+
+    MeasureCircle result;
+    result.pntAnchor = pntMid;
+    switch (surface.GetType()) {
+    case GeomAbs_Cylinder:
+        result.value = fnCircleAroundAxis(surface.Cylinder().Axis(), pntMid);
+        result.isArc = !isFullTurn;
+        break;
+    case GeomAbs_Cone:
+        result.value = fnCircleAroundAxis(surface.Cone().Axis(), pntMid);
+        result.isArc = !isFullTurn;
+        break;
+    case GeomAbs_Sphere: {
+        const gp_Sphere sphere = surface.Sphere();
+        const gp_Pnt& center = sphere.Location();
+        gp_Vec vecNormal = gp_Vec{center, pntMid}.Crossed(gp_Vec{sphere.Position().Direction()});
+        if (GeomUtils::isNull(vecNormal))
+            vecNormal = gp_Vec{center, pntMid}.Crossed(gp_Vec{sphere.Position().XDirection()});
+
+        result.value = gp_Circ{ gp_Ax2{center, gp_Dir{vecNormal}, gp_Vec{center, pntMid}}, sphere.Radius() };
+        result.isArc = true;
+        break;
+    }
+    case GeomAbs_Torus: {
+        // Take the "tube" circle(minor radius), typically a fillet along a circular edge
+        const gp_Torus torus = surface.Torus();
+        const gp_Ax3& pos = torus.Position();
+        const gp_Vec vecRadial =
+            std::cos(uMid) * gp_Vec{pos.XDirection()} + std::sin(uMid) * gp_Vec{pos.YDirection()};
+        const gp_Vec vecTangent =
+            -std::sin(uMid) * gp_Vec{pos.XDirection()} + std::cos(uMid) * gp_Vec{pos.YDirection()};
+        const gp_Pnt center = pos.Location().Translated(torus.MajorRadius() * vecRadial);
+        throwErrorIf<ErrorCode::NotCircularEdgeOrFace>(center.Distance(pntMid) < Precision::Confusion());
+        result.value = gp_Circ{ gp_Ax2{center, gp_Dir{vecTangent}, gp_Vec{center, pntMid}}, torus.MinorRadius() };
+        result.isArc = true;
+        break;
+    }
+    default:
+        throw BRepMeasureError<ErrorCode::NotCircularEdgeOrFace>();
+    }
+
+    return result;
+}
+
 MeasureCircle MeasureToolBRep::brepCircle(const TopoDS_Shape& shape)
 {
+    if (!shape.IsNull() && shape.ShapeType() == TopAbs_FACE)
+        return MeasureToolBRep::brepCircleFromFace(TopoDS::Face(shape));
+
     throwErrorIf<ErrorCode::NotCircularEdge>(shape.IsNull() || shape.ShapeType() != TopAbs_EDGE);
     const TopoDS_Edge& edge = TopoDS::Edge(shape);
     if (BRepUtils::isGeometric(edge))

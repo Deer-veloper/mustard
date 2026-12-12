@@ -17,6 +17,7 @@ MeasureValue IMeasureTool_computeValue(
         return tool.vertexPosition(owner);
     case MeasureType::CircleCenter:
     case MeasureType::CircleDiameter:
+    case MeasureType::CircleRadius:
         return tool.circle(owner);
     case MeasureType::Length:
         return tool.length(owner);

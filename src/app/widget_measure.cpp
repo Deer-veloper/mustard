@@ -147,12 +147,13 @@ MeasureType WidgetMeasure::toMeasureType(int comboBoxId)
     case 0: return MeasureType::VertexPosition;
     case 1: return MeasureType::CircleCenter;
     case 2: return MeasureType::CircleDiameter;
-    case 3: return MeasureType::MinDistance;
-    case 4: return MeasureType::CenterDistance;
-    case 5: return MeasureType::Angle;
-    case 6: return MeasureType::Length;
-    case 7: return MeasureType::Area;
-    case 8: return MeasureType::BoundingBox;
+    case 3: return MeasureType::CircleRadius;
+    case 4: return MeasureType::MinDistance;
+    case 5: return MeasureType::CenterDistance;
+    case 6: return MeasureType::Angle;
+    case 7: return MeasureType::Length;
+    case 8: return MeasureType::Area;
+    case 9: return MeasureType::BoundingBox;
     }
     return MeasureType::None;
 }
