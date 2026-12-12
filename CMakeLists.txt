@@ -573,6 +573,13 @@ if(Mayo_PostBuildCopyRuntimeDLLs)
     list(APPEND MayoApp_LinkLibraries Qt${QT_VERSION_MAJOR}::Svg)
 endif()
 
+if(APPLE)
+    # Required by SpaceMouse support(IOKit HID manager)
+    find_library(Mayo_IOKitFramework IOKit REQUIRED)
+    find_library(Mayo_CoreFoundationFramework CoreFoundation REQUIRED)
+    list(APPEND MayoApp_LinkLibraries ${Mayo_IOKitFramework} ${Mayo_CoreFoundationFramework})
+endif()
+
 if(Mayo_BuildApp)
     add_executable(
         mayo
