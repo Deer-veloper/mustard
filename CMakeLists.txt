@@ -22,7 +22,7 @@ project(
 )
 
 set(Mayo_CompanyName "Fougue SAS")
-set(Mayo_Copyright "Copyright (c) 2016, ${Mayo_CompanyName}; Mustard fork by ${Mustard_Author}")
+set(Mayo_Copyright "Copyright (c) 2016, ${Mayo_CompanyName} - Mustard fork by ${Mustard_Author}")
 set(MayoApp_Description  ${PROJECT_DESCRIPTION})
 set(MayoConv_Description "MustardConv - 3D CAD converter(CLI), a fork of MayoConv")
 
