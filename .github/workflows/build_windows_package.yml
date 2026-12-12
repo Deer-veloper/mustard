@@ -62,12 +62,33 @@ jobs:
           -DMayo_BuildPluginAssimp=ON ^
           -DMayo_PostBuildCopyRuntimeDLLs=ON ^
           -DOpenCASCADE_DIR=${{github.workspace}}/libs/OpenCASCADE-%OCC_VERSION%-%OCC_TOOLSET%/opencascade-%OCC_VERSION% ^
-          -Dassimp_DIR=${{github.workspace}}/libs/assimp-%ASSIMP_VERSION%/lib/cmake/assimp-%ASSIMP_VERSION:~0,3%
+          -Dassimp_DIR=${{github.workspace}}/libs/assimp-%ASSIMP_VERSION%/lib/cmake/assimp-%ASSIMP_VERSION:~0,3% ^
+          > ${{github.workspace}}\step.log 2>&1
+        set err=%ERRORLEVEL%
+        type ${{github.workspace}}\step.log
+        exit /b %err%
 
     - name: Build
       working-directory: ${{github.workspace}}/build
       shell: cmd
-      run: cmake --build . --config Release --parallel %NUMBER_OF_PROCESSORS%
+      run: |
+        cmake --build . --config Release --parallel %NUMBER_OF_PROCESSORS% > ${{github.workspace}}\step.log 2>&1
+        set err=%ERRORLEVEL%
+        type ${{github.workspace}}\step.log
+        exit /b %err%
+
+    # Report errors as annotations, readable without access to the full log
+    - name: Report errors
+      if: failure()
+      shell: pwsh
+      run: |
+        $log = "${{github.workspace}}\step.log"
+        if (Test-Path $log) {
+          $lines = Get-Content $log | Select-String -Pattern "error|Error|ERROR" | Select-Object -First 25 | ForEach-Object { $_.Line }
+          if (-not $lines) { $lines = Get-Content $log | Select-Object -Last 25 }
+          $msg = ($lines -join "%0A")
+          Write-Output "::error title=Build errors::$msg"
+        }
 
     - name: Assemble package
       shell: pwsh
