@@ -1,7 +1,8 @@
 #name: macOS x64/arm64
 name: macOS arm64
 
-on: [push, pull_request]
+# Fork: manual trigger only(upstream runs it on push and pull_request)
+on: [workflow_dispatch]
 
 jobs:
   build-macos:
