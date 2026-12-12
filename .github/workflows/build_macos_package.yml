@@ -1,0 +1,65 @@
+# Builds a ready-to-run macOS package of Mayo(Apple Silicon, Qt6, Homebrew OCCT) and uploads it
+# as a workflow artifact. Not part of upstream CI: meant for testing in this fork
+name: macOS package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'claude/**'
+
+jobs:
+  package-macos:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Install dependencies
+      run: brew install qt@6 opencascade assimp
+
+    - name: CMake configuration
+      run: |
+        mkdir build
+        cd build
+        cmake .. \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DMayo_BuildPluginAssimp=ON \
+          -DQT_DIR=$(brew --prefix qt@6)/lib/cmake/Qt6 \
+          > ../step.log 2>&1 || { cat ../step.log; exit 1; }
+        cat ../step.log
+
+    - name: Build
+      working-directory: build
+      run: |
+        cmake --build . --config Release --parallel $(sysctl -n hw.ncpu) > ../step.log 2>&1 \
+          || { cat ../step.log; exit 1; }
+        tail -20 ../step.log
+
+    - name: Assemble package
+      working-directory: build
+      run: |
+        $(brew --prefix qt@6)/bin/macdeployqt mayo.app -always-overwrite -libpath=$(brew --prefix)/lib > ../step.log 2>&1 \
+          || { cat ../step.log; exit 1; }
+        # Binaries were modified by macdeployqt: ad-hoc signature is required to run on Apple Silicon
+        codesign --force --deep --sign - mayo.app
+        mkdir -p ../package
+        ditto -c -k --keepParent mayo.app ../package/mayo-macos-arm64.zip
+        ls -la ../package
+
+    # Report errors as annotations, readable without access to the full log
+    - name: Report errors
+      if: failure()
+      run: |
+        if [ -f step.log ]; then
+          msg=$( (grep -iE "error|warning: no " step.log || tail -25 step.log) | head -25 | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Build errors::$msg"
+        fi
+
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: mayo-macos-arm64-${{github.sha}}
+        path: package
+        retention-days: 30

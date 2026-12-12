@@ -1,6 +1,7 @@
 name: Windows x64
 
-on: [push, pull_request]
+# Fork: manual trigger only(upstream runs it on push and pull_request)
+on: [workflow_dispatch]
 
 jobs:
   build-windows:

@@ -9,6 +9,12 @@
 #  include <windows.h>
 #endif
 
+#ifdef __APPLE__
+#  include <CoreFoundation/CoreFoundation.h>
+#  include <IOKit/hid/IOHIDKeys.h>
+#  include <IOKit/hid/IOHIDManager.h>
+#endif
+
 #include "space_mouse.h"
 
 #include <QtCore/QCoreApplication>
@@ -21,6 +27,11 @@
 
 #if defined(Q_OS_WIN) && OCC_VERSION_HEX >= 0x070500
 #  define MAYO_SPACEMOUSE_WIN_RAWINPUT
+#endif
+
+#if defined(Q_OS_MACOS)
+#  define MAYO_SPACEMOUSE_MAC_IOHID
+#  include <cstdint>
 #endif
 
 #ifdef MAYO_SPACEMOUSE_WIN_RAWINPUT
@@ -170,6 +181,119 @@ private:
 
 #endif // MAYO_SPACEMOUSE_WIN_RAWINPUT
 
+#ifdef MAYO_SPACEMOUSE_MAC_IOHID
+
+// Reads HID reports of multi-axis controllers with IOKit HID manager and forwards them to
+// SpaceMouse object
+// Callbacks are executed in the main thread, as the HID manager is scheduled on the main run loop
+class SpaceMouseMacHid {
+public:
+    explicit SpaceMouseMacHid(SpaceMouse* spaceMouse)
+        : m_spaceMouse(spaceMouse)
+    {
+    }
+
+    ~SpaceMouseMacHid()
+    {
+        if (m_manager) {
+            IOHIDManagerClose(m_manager, kIOHIDOptionsTypeNone);
+            CFRelease(m_manager);
+        }
+    }
+
+    bool open()
+    {
+        m_manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
+        if (!m_manager)
+            return false;
+
+        // Match "Generic Desktop / Multi-axis Controller" devices of known vendors
+        CFMutableArrayRef arrayMatching = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+        for (int vendorId : { Vendor_3Dconnexion, Vendor_Logitech }) {
+            CFMutableDictionaryRef dict = CFDictionaryCreateMutable(
+                kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks
+            );
+            setDictionaryInt(dict, CFSTR(kIOHIDVendorIDKey), vendorId);
+            setDictionaryInt(dict, CFSTR(kIOHIDDeviceUsagePageKey), 0x01);
+            setDictionaryInt(dict, CFSTR(kIOHIDDeviceUsageKey), 0x08);
+            CFArrayAppendValue(arrayMatching, dict);
+            CFRelease(dict);
+        }
+
+        IOHIDManagerSetDeviceMatchingMultiple(m_manager, arrayMatching);
+        CFRelease(arrayMatching);
+        IOHIDManagerRegisterInputReportCallback(m_manager, &SpaceMouseMacHid::onInputReport, this);
+        IOHIDManagerScheduleWithRunLoop(m_manager, CFRunLoopGetMain(), kCFRunLoopCommonModes);
+        return IOHIDManagerOpen(m_manager, kIOHIDOptionsTypeNone) == kIOReturnSuccess;
+    }
+
+private:
+    enum { Vendor_Logitech = 0x046D, Vendor_3Dconnexion = 0x256F };
+    enum { Report_Translation = 1, Report_Rotation = 2, Report_Buttons = 3 };
+
+    static void setDictionaryInt(CFMutableDictionaryRef dict, CFStringRef key, int value)
+    {
+        CFNumberRef number = CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &value);
+        CFDictionarySetValue(dict, key, number);
+        CFRelease(number);
+    }
+
+    static void onInputReport(
+            void* context, IOReturn result, void* /*sender*/,
+            IOHIDReportType type, uint32_t reportId, uint8_t* report, CFIndex reportLength
+        )
+    {
+        if (result == kIOReturnSuccess && type == kIOHIDReportTypeInput)
+            static_cast<SpaceMouseMacHid*>(context)->processReport(reportId, report, reportLength);
+    }
+
+    // Raw axis values are signed 16-bit little-endian integers, within [-350, 350] for most devices
+    static double axisValue(const uint8_t* data)
+    {
+        const auto raw = static_cast<int16_t>(uint16_t(data[0]) | (uint16_t(data[1]) << 8));
+        return raw / 350.;
+    }
+
+    void processReport(uint32_t reportId, const uint8_t* data, CFIndex length)
+    {
+        // Report data starts with the report ID byte
+        if (length > 0 && data[0] == reportId) {
+            ++data;
+            --length;
+        }
+
+        if (reportId == Report_Translation && length >= 6) {
+            m_spaceMouse->setTranslation(axisValue(data), axisValue(data + 2), axisValue(data + 4));
+            // Some devices send translation and rotation in a single report
+            if (length >= 12)
+                m_spaceMouse->setRotation(axisValue(data + 6), axisValue(data + 8), axisValue(data + 10));
+        }
+        else if (reportId == Report_Rotation && length >= 6) {
+            m_spaceMouse->setRotation(axisValue(data), axisValue(data + 2), axisValue(data + 4));
+        }
+        else if (reportId == Report_Buttons && length >= 1) {
+            uint32_t buttons = 0;
+            for (CFIndex i = 0; i < length && i < 4; ++i)
+                buttons |= uint32_t(data[i]) << (8 * i);
+
+            // Button #2 is "Fit" on most 3Dconnexion devices
+            constexpr uint32_t maskFit = 1u << 1;
+#  if OCC_VERSION_HEX >= 0x070500
+            if ((buttons & maskFit) && !(m_buttons & maskFit))
+                m_spaceMouse->pressButton(Aspect_VKey_ViewFitAll);
+#  endif
+
+            m_buttons = buttons;
+        }
+    }
+
+    SpaceMouse* m_spaceMouse = nullptr;
+    IOHIDManagerRef m_manager = nullptr;
+    uint32_t m_buttons = 0;
+};
+
+#endif // MAYO_SPACEMOUSE_MAC_IOHID
+
 } // namespace
 
 SpaceMouse* SpaceMouse::instance()
@@ -184,6 +308,25 @@ SpaceMouse* SpaceMouse::instance()
             spaceMouse = new SpaceMouse(app);
             // Note: filter object is intentionally never deleted, it must outlive the application
             app->installNativeEventFilter(new SpaceMouseWinRawInput(spaceMouse));
+        }
+    }
+
+    return spaceMouse;
+#elif defined(MAYO_SPACEMOUSE_MAC_IOHID)
+    static SpaceMouse* spaceMouse = nullptr;
+    static bool isInitialized = false;
+    if (!isInitialized) {
+        isInitialized = true;
+        auto app = QCoreApplication::instance();
+        if (app) {
+            spaceMouse = new SpaceMouse(app);
+            // Note: HID object is intentionally never deleted, it must outlive the application
+            auto hid = new SpaceMouseMacHid(spaceMouse);
+            if (!hid->open()) {
+                delete hid;
+                delete spaceMouse;
+                spaceMouse = nullptr;
+            }
         }
     }
 
