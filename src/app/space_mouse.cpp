@@ -3,6 +3,12 @@
 ** SPDX-License-Identifier: BSD-2-Clause
 ****************************************************************************/
 
+// windows.h must be included prior to any OpenCascade header, otherwise OpenCascade disables
+// parts of it(eg raw input API), see Standard_Macro.hxx
+#ifdef _WIN32
+#  include <windows.h>
+#endif
+
 #include "space_mouse.h"
 
 #include <QtCore/QCoreApplication>
@@ -20,7 +26,6 @@
 #ifdef MAYO_SPACEMOUSE_WIN_RAWINPUT
 #  include <QtCore/QAbstractNativeEventFilter>
 #  include <WNT_HIDSpaceMouse.hxx>
-#  include <windows.h>
 #  include <cstdint>
 #  include <vector>
 #endif
