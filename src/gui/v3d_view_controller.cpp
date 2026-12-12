@@ -46,6 +46,7 @@ public:
     Position m_posRubberBandStart = {};
     AisViewControllerImpl m_aisViewCtrl;
     gp_Pnt m_spaceMousePivot;
+    SpaceMouseOptions m_spaceMouseOptions;
 };
 
 namespace {
@@ -54,6 +55,42 @@ namespace {
 constexpr double SpaceMouse_RotationSpeed = 3.; // radians per second
 constexpr double SpaceMouse_PanSpeed = 1.; // view size per second
 constexpr double SpaceMouse_ZoomSpeed = 2.; // exponential zoom rate per second
+
+SpaceMouseMotion filterSpaceMouseMotion(SpaceMouseMotion motion, const SpaceMouseOptions& options)
+{
+    double* axes[] = { &motion.tx, &motion.ty, &motion.tz, &motion.rx, &motion.ry, &motion.rz };
+
+    // Dead zone, values are rescaled so the output still covers range [-1, 1]
+    const double deadZone = std::clamp(options.deadZone, 0., 0.95);
+    for (double* axis : axes) {
+        const double magnitude = std::max(0., (std::abs(*axis) - deadZone) / (1. - deadZone));
+        *axis = std::copysign(magnitude, *axis);
+    }
+
+    // Cross-talk suppression: the cap can't be tilted forward/backward without being pushed a bit
+    // as well, the same goes for rolling and sliding sideways
+    // Only the strongest input of such coupled axes is kept
+    auto fnKeepStrongest = [](double& a, double& b) {
+        if (std::abs(a) >= std::abs(b))
+            b = 0.;
+        else
+            a = 0.;
+    };
+    fnKeepStrongest(motion.rx, motion.ty);
+    fnKeepStrongest(motion.ry, motion.tx);
+
+    if (options.dominantAxisOnly) {
+        double* axisMax = *std::max_element(std::begin(axes), std::end(axes), [](double* a, double* b) {
+            return std::abs(*a) < std::abs(*b);
+        });
+        for (double* axis : axes) {
+            if (axis != axisMax)
+                *axis = 0.;
+        }
+    }
+
+    return motion;
+}
 
 } // namespace
 
@@ -105,8 +142,10 @@ void V3dViewController::setInstantZoomFactor(double factor)
     d->m_instantZoomFactor = factor;
 }
 
-void V3dViewController::spaceMouseMove(const SpaceMouseMotion& motion, double timeStep)
+void V3dViewController::spaceMouseMove(const SpaceMouseMotion& rawMotion, double timeStep)
 {
+    const SpaceMouseMotion motion = filterSpaceMouseMotion(rawMotion, d->m_spaceMouseOptions);
+    timeStep *= d->m_spaceMouseOptions.sensitivity;
     if (motion.isIdle()) {
         this->spaceMouseStop();
         return;
@@ -167,6 +206,16 @@ void V3dViewController::spaceMouseMove(const SpaceMouseMotion& motion, double ti
     this->redrawView();
     if (motion.ty != 0.)
         this->signalViewScaled.send();
+}
+
+const SpaceMouseOptions& V3dViewController::spaceMouseOptions() const
+{
+    return d->m_spaceMouseOptions;
+}
+
+void V3dViewController::setSpaceMouseOptions(const SpaceMouseOptions& options)
+{
+    d->m_spaceMouseOptions = options;
 }
 
 void V3dViewController::spaceMouseStop()

@@ -32,6 +32,16 @@ struct SpaceMouseMotion {
     }
 };
 
+// Options controlling how 3D mouse input is turned into camera motion
+struct SpaceMouseOptions {
+    // Multiplier applied to all navigation speeds
+    double sensitivity = 1.;
+    // Fraction of the axis range(within [0, 1[) ignored around the neutral position
+    double deadZone = 0.1;
+    // Only the axis with the strongest input is taken into account
+    bool dominantAxisOnly = false;
+};
+
 class V3dViewController {
 public:
     enum class DynamicAction {
@@ -72,6 +82,9 @@ public:
     // 'timeStep' is the time elapsed(in seconds) since previous call
     void spaceMouseMove(const SpaceMouseMotion& motion, double timeStep);
     void spaceMouseStop();
+
+    const SpaceMouseOptions& spaceMouseOptions() const;
+    void setSpaceMouseOptions(const SpaceMouseOptions& options);
 
     // Signals
     Signal<DynamicAction> signalDynamicActionStarted;
