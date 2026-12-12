@@ -64,6 +64,8 @@ private:
     void exclusiveButtonCheck(const ButtonFlat* btn);
 
     void fitAll();
+    void toggleProjection();
+    void syncProjectionButton();
     void handleSpaceMouseButton(Aspect_VKey key);
 
     void createMenuViewProjections(QWidget* container);
@@ -100,6 +102,7 @@ private:
     ButtonFlat* m_btnEditClipping = nullptr;
     ButtonFlat* m_btnExplode = nullptr;
     ButtonFlat* m_btnMeasure = nullptr;
+    ButtonFlat* m_btnProjection = nullptr;
 };
 
 } // namespace Mayo

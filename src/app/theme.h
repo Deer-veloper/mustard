@@ -57,6 +57,7 @@ public:
         ZoomIn, ZoomOut,
         Grid, ClipPlane, Measure,
         View3dIso, View3dLeft, View3dRight, View3dTop, View3dBottom, View3dFront, View3dBack,
+        View3dProjectionOrtho, View3dProjectionPersp,
         VisibilityMenu, VisibilityShowAll, VisibilityShowSelection, VisibilityHideSelection, VisibilityShowSelectionOnly,
         TurnClockwise, TurnCounterClockwise,
         //

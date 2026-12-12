@@ -71,6 +71,8 @@ CommandChangeProjection::CommandChangeProjection(IAppContext* context)
         context, &IAppContext::currentDocumentChanged,
         this, &CommandChangeProjection::onCurrentDocumentChanged
     );
+    // Projection might have been changed from elsewhere(eg 3D view button)
+    QObject::connect(menu, &QMenu::aboutToShow, this, &CommandChangeProjection::onCurrentDocumentChanged);
 }
 
 void CommandChangeProjection::execute()

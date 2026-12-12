@@ -29,6 +29,8 @@
         <file>themes/classic/view-bottom.svg</file>
         <file>themes/classic/view-front.svg</file>
         <file>themes/classic/view-iso.svg</file>
+        <file>themes/classic/projection-ortho.svg</file>
+        <file>themes/classic/projection-persp.svg</file>
         <file>themes/classic/view-left.svg</file>
         <file>themes/classic/view-right.svg</file>
         <file>themes/classic/view-top.svg</file>
@@ -57,6 +59,8 @@
         <file>themes/dark/view-bottom.svg</file>
         <file>themes/dark/view-front.svg</file>
         <file>themes/dark/view-iso.svg</file>
+        <file>themes/dark/projection-ortho.svg</file>
+        <file>themes/dark/projection-persp.svg</file>
         <file>themes/dark/view-left.svg</file>
         <file>themes/dark/view-right.svg</file>
         <file>themes/dark/view-top.svg</file>

@@ -28,6 +28,7 @@
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QProxyStyle>
 #include <QtWidgets/QWidgetAction>
+#include <Graphic3d_Camera.hxx>
 #include <Standard_Version.hxx>
 
 namespace Mayo {
@@ -105,8 +106,12 @@ WidgetGuiDocument::WidgetGuiDocument(GuiDocument* guiDoc, QWidget* parent)
     m_btnMeasure = this->createViewBtn(widgetBtnsContents, Theme::Icon::Measure, tr("Measure shapes"));
     m_btnMeasure->setCheckable(true);
 
+    m_btnProjection = this->createViewBtn(widgetBtnsContents, Theme::Icon::View3dProjectionOrtho, QString{});
+    this->syncProjectionButton();
+
     layoutBtns->addWidget(m_btnFitAll);
     this->createMenuViewProjections(widgetBtnsContents);
+    layoutBtns->addWidget(m_btnProjection);
     this->createMenuItemVisibility(widgetBtnsContents);
     layoutBtns->addWidget(m_btnGrid);
     layoutBtns->addWidget(m_btnEditClipping);
@@ -116,10 +121,13 @@ WidgetGuiDocument::WidgetGuiDocument(GuiDocument* guiDoc, QWidget* parent)
 
     auto gfxScene = m_guiDoc->graphicsScene();
     gfxScene->signalRedrawRequested.connectSlot([=](const OccHandle<V3d_View>& view) {
-        if (view == m_qtOccView->v3dView())
+        if (view == m_qtOccView->v3dView()) {
+            this->syncProjectionButton(); // Projection might have been changed from elsewhere(eg menu)
             m_qtOccView->redraw();
+        }
     });
     QObject::connect(m_btnFitAll, &ButtonFlat::clicked, this, &WidgetGuiDocument::fitAll);
+    QObject::connect(m_btnProjection, &ButtonFlat::clicked, this, &WidgetGuiDocument::toggleProjection);
     QObject::connect(m_btnGrid, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetGrid);
     QObject::connect(m_btnEditClipping, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetClipPlanes);
     QObject::connect(m_btnExplode, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetExplode);
@@ -389,6 +397,33 @@ void WidgetGuiDocument::fitAll()
         auto bndBoxFlags = GuiDocument::OnlySelectedGraphics | GuiDocument::OnlyVisibleGraphics;
         GraphicsUtils::V3dView_fitAll(view, this->guiDocument()->graphicsBoundingBox(bndBoxFlags));
     });
+}
+
+void WidgetGuiDocument::toggleProjection()
+{
+    const OccHandle<Graphic3d_Camera>& camera = m_guiDoc->v3dView()->Camera();
+    const bool isOrtho = camera->ProjectionType() == Graphic3d_Camera::Projection_Orthographic;
+    camera->SetProjectionType(
+        isOrtho ? Graphic3d_Camera::Projection_Perspective : Graphic3d_Camera::Projection_Orthographic
+    );
+    this->syncProjectionButton();
+    m_guiDoc->graphicsView().redraw();
+}
+
+void WidgetGuiDocument::syncProjectionButton()
+{
+    const bool isOrtho =
+        m_guiDoc->v3dView()->Camera()->ProjectionType() == Graphic3d_Camera::Projection_Orthographic;
+    const Theme::Icon icon = isOrtho ? Theme::Icon::View3dProjectionOrtho : Theme::Icon::View3dProjectionPersp;
+    const QString tooltip =
+        isOrtho ?
+            tr("Projection: orthographic\n<b>Click</b>: switch to perspective") :
+            tr("Projection: perspective\n<b>Click</b>: switch to orthographic");
+    if (m_btnProjection->toolTip() != tooltip) {
+        m_btnProjection->setIcon(mayoTheme()->icon(icon));
+        m_btnProjection->setToolTip(tooltip);
+        m_btnProjection->update();
+    }
 }
 
 void WidgetGuiDocument::handleSpaceMouseButton(Aspect_VKey key)
