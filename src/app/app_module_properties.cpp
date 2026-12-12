@@ -5,7 +5,6 @@
 
 #include "app_module_properties.h"
 #include "app_module.h"
-#include "qtgui_utils.h"
 
 #include "../base/io_reader.h"
 #include "../base/io_writer.h"
@@ -14,6 +13,7 @@
 #include "../base/unit_system.h"
 #include "../graphics/graphics_mesh_object_driver.h"
 
+#include <Standard_Version.hxx>
 #include <fmt/format.h>
 
 namespace Mayo {
@@ -150,7 +150,12 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
         this->spaceMouseDominantAxisOnly.setValue(false);
     });
     settings->addResetFunction(sectionId_graphicsSelection, [this]{
-        this->selectionColor.setValue(QtGuiUtils::toPreferredColorSpace(QColor{128, 200, 255}));
+#if OCC_VERSION_HEX >= 0x070500
+        constexpr Quantity_TypeOfColor selectionColorType = Quantity_TOC_sRGB;
+#else
+        constexpr Quantity_TypeOfColor selectionColorType = Quantity_TOC_RGB;
+#endif
+        this->selectionColor.setValue(Quantity_Color(128 / 255., 200 / 255., 255 / 255., selectionColorType));
         this->preselectionColor.setValue(Quantity_NOC_CYAN1);
     });
     settings->addResetFunction(sectionId_graphicsContextMenu, [this]{
