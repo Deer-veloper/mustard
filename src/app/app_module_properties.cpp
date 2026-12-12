@@ -5,6 +5,7 @@
 
 #include "app_module_properties.h"
 #include "app_module.h"
+#include "qtgui_utils.h"
 
 #include "../base/io_reader.h"
 #include "../base/io_writer.h"
@@ -46,6 +47,7 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
 {
     const auto sectionId_systemUnits = settings->addSection(groupId_system, textId("units"));
     const auto sectionId_graphicsSpaceMouse = settings->addSection(groupId_graphics, textId("spaceMouse"));
+    const auto sectionId_graphicsSelection = settings->addSection(groupId_graphics, textId("selection"));
     const auto sectionId_graphicsContextMenu = settings->addSection(groupId_graphics, textId("contextMenu"));
     const auto sectionId_graphicsClipPlanes = settings->addSection(groupId_graphics, textId("clipPlanes"));
     const auto sectionId_graphicsMeshDefaults = settings->addSection(groupId_graphics, textId("meshDefaults"));
@@ -98,6 +100,9 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
     this->spaceMouseDeadZone.setRange(0, 50);
     this->spaceMouseDeadZone.setSingleStep(5);
     this->spaceMouseDeadZone.setConstraintsEnabled(true);
+    // -- Selection
+    settings->addSetting(&this->selectionColor, sectionId_graphicsSelection);
+    settings->addSetting(&this->preselectionColor, sectionId_graphicsSelection);
     // -- Context menu
     settings->addSetting(&this->contextMenuHideSelection, sectionId_graphicsContextMenu);
     settings->addSetting(&this->contextMenuShowSelectionOnly, sectionId_graphicsContextMenu);
@@ -143,6 +148,10 @@ AppModuleProperties::AppModuleProperties(Settings* settings)
         this->spaceMouseSensitivity.setValue(100);
         this->spaceMouseDeadZone.setValue(10);
         this->spaceMouseDominantAxisOnly.setValue(false);
+    });
+    settings->addResetFunction(sectionId_graphicsSelection, [this]{
+        this->selectionColor.setValue(QtGuiUtils::toPreferredColorSpace(QColor{128, 200, 255}));
+        this->preselectionColor.setValue(Quantity_NOC_CYAN1);
     });
     settings->addResetFunction(sectionId_graphicsContextMenu, [this]{
         this->contextMenuHideSelection.setValue(true);
@@ -283,6 +292,12 @@ void AppModuleProperties::retranslate()
     );
     this->spaceMouseDominantAxisOnly.setDescription(
         textIdTr("Only the strongest 3D mouse movement(single pan, zoom or rotation axis) is applied")
+    );
+
+    // -- Graphics/Selection
+    this->selectionColor.setDescription(textIdTr("Color of the selected items in the 3D view"));
+    this->preselectionColor.setDescription(
+        textIdTr("Color of the item under the mouse cursor in the 3D view(preselection)")
     );
 
     // -- Graphics/ContextMenu

@@ -30,6 +30,8 @@
 #include "widget_occ_view.h"
 #include "widget_properties_editor.h"
 
+#include <Graphic3d_AspectFillArea3d.hxx>
+#include <Prs3d_ShadingAspect.hxx>
 #include <QtDebug>
 #include <QtCore/QDir>
 #include <QtWidgets/QMenu>
@@ -540,6 +542,31 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
         widget->setContextMenuOptions(options);
     };
     fnApplyContextMenuOptions();
+    auto fnApplyHighlightColors = [=]{
+        // Selected items: shaded with selection color
+        auto fnConfigureSelectedStyle = [=](Prs3d_Drawer* drawer) {
+            const Quantity_Color color = appProps->selectionColor.value();
+            auto fillArea = makeOccHandle<Graphic3d_AspectFillArea3d>();
+            auto defaultShadingAspect = gfxScene->drawerDefault()->ShadingAspect();
+            if (defaultShadingAspect && defaultShadingAspect->Aspect())
+                *fillArea = *defaultShadingAspect->Aspect();
+
+            fillArea->SetInteriorColor(color);
+            Graphic3d_MaterialAspect fillMaterial(Graphic3d_NOM_PLASTER);
+            fillMaterial.SetColor(color);
+            fillArea->SetFrontMaterial(fillMaterial);
+            fillArea->SetBackMaterial(fillMaterial);
+            drawer->SetColor(color);
+            drawer->SetDisplayMode(AIS_Shaded);
+            drawer->SetBasicFillAreaAspect(fillArea);
+        };
+        fnConfigureSelectedStyle(gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_LocalSelected).get());
+        fnConfigureSelectedStyle(gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_Selected).get());
+        // Item under mouse cursor(preselection)
+        gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_LocalDynamic)->SetColor(appProps->preselectionColor.value());
+        gfxScene->drawerHighlight(Prs3d_TypeOfHighlight_Dynamic)->SetColor(appProps->preselectionColor.value());
+    };
+    fnApplyHighlightColors();
     if (appProps->defaultShowOriginTrihedron) {
         guiDoc->toggleOriginTrihedronVisibility();
         gfxScene->redraw();
@@ -566,6 +593,10 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
                      || setting == &appProps->contextMenuClearSelection)
             {
                 fnApplyContextMenuOptions();
+            }
+            else if (setting == &appProps->selectionColor || setting == &appProps->preselectionColor) {
+                fnApplyHighlightColors();
+                gfxScene->redraw();
             }
         }
     );
