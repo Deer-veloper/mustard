@@ -388,6 +388,7 @@ void WidgetGuiDocument::fitAll()
 
 void WidgetGuiDocument::handleSpaceMouseButton(Aspect_VKey key)
 {
+#if OCC_VERSION_HEX >= 0x070500
     auto fnSetViewOrientation = [=](V3d_TypeOfOrientation orientation) {
         m_guiDoc->setViewCameraOrientation(orientation, GuiDocument::ViewOrientationFlag_FitAll);
     };
@@ -404,6 +405,11 @@ void WidgetGuiDocument::handleSpaceMouseButton(Aspect_VKey key)
     case Aspect_VKey_ViewAxoRightProj: return fnSetViewOrientation(V3d_XposYnegZpos);
     default: break;
     }
+#else
+    // Aspect_VKey_View* keys are available since OpenCascade 7.5
+    // SpaceMouse input is anyway disabled for OpenCascade < 7.5
+    (void)key;
+#endif
 }
 
 void WidgetGuiDocument::createMenuItemVisibility(QWidget* container)
