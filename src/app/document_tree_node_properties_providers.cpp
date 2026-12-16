@@ -20,7 +20,11 @@
 #include "../graphics/graphics_point_cloud_object_driver.h"
 #include "../graphics/graphics_shape_object_driver.h"
 
+#include <BRepGProp.hxx>
 #include <Bnd_Box.hxx>
+#include <GProp_GProps.hxx>
+#include <TopExp_Explorer.hxx>
+#include <XCAFDoc_ShapeTool.hxx>
 #include <TDataStd_Name.hxx>
 
 #include <fmt/format.h>
@@ -64,6 +68,7 @@ public:
     PropertyOccPnt m_propertyValidationCentroid{ this, textId("Centroid") };
     PropertyArea m_propertyValidationArea{ this, textId("Area") };
     PropertyVolume m_propertyValidationVolume{ this, textId("Volume") };
+    PropertyVolume m_propertyComputedVolume{ this, textId("Volume (computed)") };
     PropertyDensity m_propertyMaterialDensity{ this, textId("MaterialDensity") };
     PropertyString m_propertyMaterialName{ this, textId("MaterialName") };
 
@@ -102,6 +107,7 @@ XCaf_DocumentTreeNodePropertiesProvider::Properties::Properties(const DocumentTr
     m_propertyValidationCentroid.setUserData(XCafSubGroup_Validation);
     m_propertyValidationArea.setUserData(XCafSubGroup_Validation);
     m_propertyValidationVolume.setUserData(XCafSubGroup_Validation);
+    m_propertyComputedVolume.setUserData(XCafSubGroup_Core);
     m_propertyMaterialDensity.setUserData(XCafSubGroup_Core);
     m_propertyMaterialName.setUserData(XCafSubGroup_Core);
     m_propertyProductName.setUserData(XCafSubGroup_Core);
@@ -148,6 +154,23 @@ XCaf_DocumentTreeNodePropertiesProvider::Properties::Properties(const DocumentTr
             m_propertyMaterialDensity.setQuantity(XCaf::shapeMaterialDensity(material));
             m_propertyMaterialName.setValue(to_stdString(material->GetName()));
         }
+    }
+
+    // Volume computed from the solids of the shape(BRep)
+    {
+        GProp_GProps gprops;
+        bool hasSolid = false;
+        const TopoDS_Shape shape = XCAFDoc_ShapeTool::GetShape(label);
+        for (TopExp_Explorer expl(shape, TopAbs_SOLID); expl.More(); expl.Next()) {
+            GProp_GProps solidProps;
+            BRepGProp::VolumeProperties(expl.Current(), solidProps);
+            gprops.Add(solidProps);
+            hasSolid = true;
+        }
+
+        fnRemovePropertyIf(m_propertyComputedVolume, !hasSolid);
+        if (hasSolid)
+            m_propertyComputedVolume.setQuantity(std::abs(gprops.Mass()) * Quantity_CubicMillimeter);
     }
 
     // Validation properties
