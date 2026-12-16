@@ -2,11 +2,9 @@
 # as a workflow artifact. Not part of upstream CI: meant for testing in this fork
 name: macOS package
 
+# Manual trigger only: macOS packages are built once the Windows version is final
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - 'claude/**'
 
 jobs:
   package-macos:
