@@ -78,6 +78,11 @@ struct MeasureArea {
 };
 
 // Measure of the bounding box of an entity
+struct MeasureVolume {
+    gp_Pnt middlePnt;
+    QuantityVolume value;
+};
+
 struct MeasureBoundingBox {
     // Lower corner of the bounding box
     gp_Pnt cornerMin;
@@ -110,6 +115,7 @@ public:
     virtual MeasureAngle angle(const GraphicsOwnerPtr& owner1, const GraphicsOwnerPtr& owner2) const = 0;
     virtual MeasureLength length(const GraphicsOwnerPtr& owner) const = 0;
     virtual MeasureArea area(const GraphicsOwnerPtr& owner) const = 0;
+    virtual MeasureVolume volume(const GraphicsOwnerPtr& owner) const = 0;
     virtual MeasureBoundingBox boundingBox(const GraphicsOwnerPtr& owner) const = 0;
 };
 
@@ -129,6 +135,7 @@ using MeasureValue = std::variant<
             MeasureAngle,
             MeasureLength,
             MeasureArea,
+            MeasureVolume,
             MeasureBoundingBox
       >;
 

@@ -213,6 +213,11 @@
      </item>
      <item>
       <property name="text">
+       <string>Volume</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
        <string>Bounding Box</string>
       </property>
      </item>

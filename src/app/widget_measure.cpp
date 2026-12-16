@@ -153,7 +153,8 @@ MeasureType WidgetMeasure::toMeasureType(int comboBoxId)
     case 6: return MeasureType::Angle;
     case 7: return MeasureType::Length;
     case 8: return MeasureType::Area;
-    case 9: return MeasureType::BoundingBox;
+    case 9: return MeasureType::Volume;
+    case 10: return MeasureType::BoundingBox;
     }
     return MeasureType::None;
 }
@@ -215,11 +216,12 @@ void WidgetMeasure::onMeasureTypeChanged(int id)
     const bool measureIsLengthBased = measureType != MeasureType::Angle;
     const bool measureIsAngle = measureType == MeasureType::Angle;
     const bool measureIsArea = measureType == MeasureType::Area;
-    const bool measureIsVolume = measureType == MeasureType::BoundingBox;
+    const bool measureIsVolume = measureType == MeasureType::BoundingBox || measureType == MeasureType::Volume;
     // Note: don't call "ui->comboUnit->setVisible(labelUnit->isVisible())" because at this point
     //       QWidget::isVisible() might not be effective(probably needs to process eventloop)
-    m_ui->label_LengthUnit->setVisible(measureIsLengthBased && !measureIsArea);
-    m_ui->combo_LengthUnit->setVisible(measureIsLengthBased && !measureIsArea);
+    const bool showLengthUnit = measureIsLengthBased && !measureIsArea && measureType != MeasureType::Volume;
+    m_ui->label_LengthUnit->setVisible(showLengthUnit);
+    m_ui->combo_LengthUnit->setVisible(showLengthUnit);
     m_ui->label_AngleUnit->setVisible(measureIsAngle);
     m_ui->combo_AngleUnit->setVisible(measureIsAngle);
     m_ui->label_AreaUnit->setVisible(measureIsArea);

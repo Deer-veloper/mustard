@@ -18,6 +18,7 @@ enum class MeasureType {
     Angle,
     Length,
     Area,
+    Volume,
     BoundingBox
 };
 

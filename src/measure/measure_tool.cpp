@@ -23,6 +23,8 @@ MeasureValue IMeasureTool_computeValue(
         return tool.length(owner);
     case MeasureType::Area:
         return tool.area(owner);
+    case MeasureType::Volume:
+        return tool.volume(owner);
     case MeasureType::BoundingBox:
         return tool.boundingBox(owner);
     default:

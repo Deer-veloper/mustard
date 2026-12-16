@@ -279,6 +279,26 @@ private:
 };
 
 // --
+// -- Volume
+// --
+
+class MeasureDisplayVolume : public BaseMeasureDisplay {
+public:
+    explicit MeasureDisplayVolume(const MeasureVolume& volume);
+
+    void update(const MeasureDisplayConfig& config) override;
+    int graphicsObjectsCount() const override { return 1; }
+    GraphicsObjectPtr graphicsObjectAt(int i) const override;
+
+    bool isSumSupported() const override { return true; }
+    void sumAdd(const IMeasureDisplay& other) override;
+
+private:
+    MeasureVolume m_volume;
+    OccHandle<AIS_TextLabel> m_gfxVolumeText{new AIS_TextLabel};
+};
+
+// --
 // -- Bounding Box
 // --
 

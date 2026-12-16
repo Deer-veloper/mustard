@@ -56,6 +56,8 @@ std::unique_ptr<IMeasureDisplay> BaseMeasureDisplay::createFrom(MeasureType type
         return std::make_unique<MeasureDisplayAngle>(std::get<MeasureAngle>(value));
     case MeasureType::Area:
         return std::make_unique<MeasureDisplayArea>(std::get<MeasureArea>(value));
+    case MeasureType::Volume:
+        return std::make_unique<MeasureDisplayVolume>(std::get<MeasureVolume>(value));
     case MeasureType::BoundingBox:
         return std::make_unique<MeasureDisplayBoundingBox>(std::get<MeasureBoundingBox>(value));
     default:
@@ -75,6 +77,8 @@ std::unique_ptr<IMeasureDisplay> BaseMeasureDisplay::createEmptySum(MeasureType 
         return std::make_unique<MeasureDisplayLength>(Mayo::MeasureLength{});
     case MeasureType::Area:
         return std::make_unique<MeasureDisplayArea>(Mayo::MeasureArea{});
+    case MeasureType::Volume:
+        return std::make_unique<MeasureDisplayVolume>(Mayo::MeasureVolume{});
     default:
         return {};
     }
@@ -582,6 +586,38 @@ void MeasureDisplayArea::sumAdd(const IMeasureDisplay& other)
 {
     const auto& otherArea = dynamic_cast<const MeasureDisplayArea&>(other);
     m_area.value += otherArea.m_area.value;
+    BaseMeasureDisplay::sumAdd(other);
+}
+
+// --
+// -- Volume
+// --
+
+MeasureDisplayVolume::MeasureDisplayVolume(const MeasureVolume& volume)
+    : m_volume(volume)
+{
+    m_gfxVolumeText->SetPosition(volume.middlePnt);
+    BaseMeasureDisplay::applyGraphicsDefaults(this);
+}
+
+void MeasureDisplayVolume::update(const MeasureDisplayConfig& config)
+{
+    const auto strLabel = BaseMeasureDisplay::sumTextOr(textIdTr("Volume"));
+    const auto trVolume = UnitSystem::translateVolume(m_volume.value, config.volumeUnit);
+    this->setText(BaseMeasureDisplay::text(strLabel, trVolume, config));
+    BaseMeasureDisplay::setTextLabel(m_gfxVolumeText, BaseMeasureDisplay::text(trVolume, config));
+    BaseMeasureDisplay::adaptScale(m_gfxVolumeText, config);
+}
+
+GraphicsObjectPtr MeasureDisplayVolume::graphicsObjectAt(int i) const
+{
+    return i == 0 ? m_gfxVolumeText : GraphicsObjectPtr{};
+}
+
+void MeasureDisplayVolume::sumAdd(const IMeasureDisplay& other)
+{
+    const auto& otherVolume = dynamic_cast<const MeasureDisplayVolume&>(other);
+    m_volume.value += otherVolume.m_volume.value;
     BaseMeasureDisplay::sumAdd(other);
 }
 

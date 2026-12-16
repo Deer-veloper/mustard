@@ -35,6 +35,7 @@
 #include <Precision.hxx>
 #include <ProjLib.hxx>
 #include <StdSelect_BRepOwner.hxx>
+#include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Shape.hxx>
 #include <gp_Elips.hxx>
@@ -76,7 +77,8 @@ enum class ErrorCode {
     NotLinearEdge,
     NotAllFaces,
     ParallelEdges,
-    BoundingBoxIsVoid
+    BoundingBoxIsVoid,
+    NoSolid
 };
 
 template<ErrorCode Err>
@@ -112,6 +114,8 @@ public:
             return textIdTr("Entities must not be parallel");
         case ErrorCode::BoundingBoxIsVoid:
             return textIdTr("Bounding box computed is void");
+        case ErrorCode::NoSolid:
+            return textIdTr("Entity must contain solids(BREP) to compute volume");
         default:
             return textIdTr("Unknown error");
         }
@@ -502,6 +506,10 @@ gsl::span<const GraphicsObjectSelectionMode> MeasureToolBRep::selectionModes(Mea
         static const GraphicsObjectSelectionMode modes[] = { AIS_Shape::SelectionMode(TopAbs_FACE) };
         return modes;
     }
+    case MeasureType::Volume: {
+        static const GraphicsObjectSelectionMode modes[] = { AIS_Shape::SelectionMode(TopAbs_COMPOUND) };
+        return modes;
+    }
     case MeasureType::BoundingBox: {
         static const GraphicsObjectSelectionMode modes[] = {
             //AIS_Shape::SelectionMode(TopAbs_FACE),
@@ -560,6 +568,11 @@ MeasureLength MeasureToolBRep::length(const GraphicsOwnerPtr& owner) const
 MeasureArea MeasureToolBRep::area(const GraphicsOwnerPtr& owner) const
 {
     return brepArea(getShape(owner));
+}
+
+MeasureVolume MeasureToolBRep::volume(const GraphicsOwnerPtr& owner) const
+{
+    return brepVolume(getShape(owner));
 }
 
 MeasureBoundingBox MeasureToolBRep::boundingBox(const GraphicsOwnerPtr& owner) const
@@ -968,6 +981,25 @@ MeasureArea MeasureToolBRep::brepArea(const TopoDS_Shape& shape)
     }
 
     return areaResult;
+}
+
+MeasureVolume MeasureToolBRep::brepVolume(const TopoDS_Shape& shape)
+{
+    throwErrorIf<ErrorCode::NotBRepShape>(shape.IsNull());
+    GProp_GProps gprops;
+    int solidCount = 0;
+    for (TopExp_Explorer expl(shape, TopAbs_SOLID); expl.More(); expl.Next()) {
+        GProp_GProps solidProps;
+        BRepGProp::VolumeProperties(expl.Current(), solidProps);
+        gprops.Add(solidProps);
+        ++solidCount;
+    }
+
+    throwErrorIf<ErrorCode::NoSolid>(solidCount == 0);
+    MeasureVolume result;
+    result.value = std::abs(gprops.Mass()) * Quantity_CubicMillimeter;
+    result.middlePnt = gprops.CentreOfMass();
+    return result;
 }
 
 MeasureBoundingBox MeasureToolBRep::brepBoundingBox(const TopoDS_Shape& shape)
