@@ -529,6 +529,8 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
         options.sensitivity = appProps->spaceMouseSensitivity.value() / 100.;
         options.deadZone = appProps->spaceMouseDeadZone.value() / 100.;
         options.dominantAxisOnly = appProps->spaceMouseDominantAxisOnly.value();
+        options.invertTranslation = appProps->spaceMouseInvertTranslation.value();
+        options.invertRotation = appProps->spaceMouseInvertRotation.value();
         widgetCtrl->setSpaceMouseOptions(options);
     };
     fnApplySpaceMouseOptions();
@@ -582,7 +584,9 @@ void WidgetMainControl::onGuiDocumentAdded(GuiDocument* guiDoc)
                 guiDoc->setViewTrihedronCorner(appProps->graphicsViewCubeCornerValue());
             else if (setting == &appProps->spaceMouseSensitivity
                      || setting == &appProps->spaceMouseDeadZone
-                     || setting == &appProps->spaceMouseDominantAxisOnly)
+                     || setting == &appProps->spaceMouseDominantAxisOnly
+                     || setting == &appProps->spaceMouseInvertTranslation
+                     || setting == &appProps->spaceMouseInvertRotation)
             {
                 fnApplySpaceMouseOptions();
             }

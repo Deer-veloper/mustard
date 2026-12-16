@@ -64,6 +64,7 @@ private:
     void exclusiveButtonCheck(const ButtonFlat* btn);
 
     void fitAll();
+    void fitAll(unsigned bndBoxFlags); // GuiDocument::GraphicsBoundingBoxFlags
     void toggleProjection();
     void syncProjectionButton();
     void handleSpaceMouseButton(Aspect_VKey key);

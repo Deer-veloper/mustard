@@ -89,6 +89,8 @@ public:
     PropertyInt spaceMouseSensitivity{ this, textId("spaceMouseSensitivity") }; // %
     PropertyInt spaceMouseDeadZone{ this, textId("spaceMouseDeadZone") }; // %
     PropertyBool spaceMouseDominantAxisOnly{ this, textId("spaceMouseDominantAxisOnly") };
+    PropertyBool spaceMouseInvertTranslation{ this, textId("spaceMouseInvertTranslation") };
+    PropertyBool spaceMouseInvertRotation{ this, textId("spaceMouseInvertRotation") };
     // -- Graphics/Selection
     PropertyOccColor selectionColor{ this, textId("selectionColor") };
     PropertyOccColor preselectionColor{ this, textId("preselectionColor") };
