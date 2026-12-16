@@ -61,6 +61,7 @@ private:
     void toggleWidgetClipPlanes(bool on);
     void toggleWidgetExplode(bool on);
     void toggleWidgetMeasure(bool on);
+    void toggleMeasureMinDistance();
     void exclusiveButtonCheck(const ButtonFlat* btn);
 
     void fitAll();

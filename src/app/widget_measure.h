@@ -27,6 +27,9 @@ public:
 
     void setMeasureOn(bool on);
 
+    MeasureType measureType() const { return this->currentMeasureType(); }
+    void setMeasureType(MeasureType type);
+
     static void addTool(std::unique_ptr<IMeasureTool> tool);
 
 signals:

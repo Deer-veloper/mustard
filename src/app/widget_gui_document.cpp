@@ -27,6 +27,12 @@
 #include <QtWidgets/QBoxLayout>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QProxyStyle>
+#include <QtCore/QtGlobal>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#  include <QtGui/QShortcut>
+#else
+#  include <QtWidgets/QShortcut>
+#endif
 #include <QtWidgets/QWidgetAction>
 #include <Graphic3d_Camera.hxx>
 #include <Standard_Version.hxx>
@@ -103,7 +109,7 @@ WidgetGuiDocument::WidgetGuiDocument(GuiDocument* guiDoc, QWidget* parent)
     m_btnExplode = this->createViewBtn(widgetBtnsContents, Theme::Icon::Multiple, tr("Explode assemblies"));
     m_btnExplode->setCheckable(true);
 
-    m_btnMeasure = this->createViewBtn(widgetBtnsContents, Theme::Icon::Measure, tr("Measure shapes"));
+    m_btnMeasure = this->createViewBtn(widgetBtnsContents, Theme::Icon::Measure, tr("Measure shapes\n<b>M</b>: measure minimum distance"));
     m_btnMeasure->setCheckable(true);
 
     m_btnProjection = this->createViewBtn(widgetBtnsContents, Theme::Icon::View3dProjectionOrtho, QString{});
@@ -132,6 +138,8 @@ WidgetGuiDocument::WidgetGuiDocument(GuiDocument* guiDoc, QWidget* parent)
     QObject::connect(m_btnEditClipping, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetClipPlanes);
     QObject::connect(m_btnExplode, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetExplode);
     QObject::connect(m_btnMeasure, &ButtonFlat::checked, this, &WidgetGuiDocument::toggleWidgetMeasure);
+    auto shortcutMeasure = new QShortcut(QKeySequence(Qt::Key_M), this);
+    QObject::connect(shortcutMeasure, &QShortcut::activated, this, &WidgetGuiDocument::toggleMeasureMinDistance);
     m_controller->signalDynamicActionStarted.connectSlot([=]{ m_guiDoc->stopViewCameraAnimation(); });
     m_controller->signalViewScaled.connectSlot([=]{ m_guiDoc->stopViewCameraAnimation(); });
     m_controller->signalMouseButtonClicked.connectSlot([=](Aspect_VKeyMouse btn) {
@@ -264,6 +272,21 @@ void WidgetGuiDocument::toggleWidgetMeasure(bool on)
         m_widgetMeasure->setMeasureOn(on);
 
     this->updageWidgetPanelControls(m_widgetMeasure, m_btnMeasure);
+}
+
+void WidgetGuiDocument::toggleMeasureMinDistance()
+{
+    const bool measureOn = m_btnMeasure->isChecked();
+    if (measureOn && m_widgetMeasure && m_widgetMeasure->measureType() == MeasureType::MinDistance) {
+        m_btnMeasure->setChecked(false);
+        return;
+    }
+
+    if (!measureOn)
+        m_btnMeasure->setChecked(true); // Creates m_widgetMeasure if needed
+
+    if (m_widgetMeasure)
+        m_widgetMeasure->setMeasureType(MeasureType::MinDistance);
 }
 
 void WidgetGuiDocument::exclusiveButtonCheck(const ButtonFlat* btnCheck)

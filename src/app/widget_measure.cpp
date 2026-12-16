@@ -141,6 +141,16 @@ void WidgetMeasure::addTool(std::unique_ptr<IMeasureTool> tool)
         getMeasureTools().push_back(std::move(tool));
 }
 
+void WidgetMeasure::setMeasureType(MeasureType type)
+{
+    for (int i = 0; i < m_ui->combo_MeasureType->count(); ++i) {
+        if (WidgetMeasure::toMeasureType(i) == type) {
+            m_ui->combo_MeasureType->setCurrentIndex(i);
+            return;
+        }
+    }
+}
+
 MeasureType WidgetMeasure::toMeasureType(int comboBoxId)
 {
     switch (comboBoxId) {
