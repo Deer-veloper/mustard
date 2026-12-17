@@ -25,14 +25,14 @@ runs:
     # Cache the extracted directory — skip download+extract entirely on hit
     - name: Cache extracted content
       id: cache
-      uses: actions/cache@v5
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
       with:
         path: ${{ inputs.extract-dir }}
         key: ${{ inputs.cache-key }}
 
     - name: Download archive
       if: steps.cache.outputs.cache-hit != 'true'
-      uses: carlosperate/download-file-action@v2
+      uses: carlosperate/download-file-action@7021d227a45dcf2f828612344b03f6f09a4f7cad # v2.0.3
       with:
         file-url: ${{ inputs.url }}
         file-name: ${{ inputs.archive }}
